@@ -1,6 +1,6 @@
 allowBuilds:
-  '@parcel/watcher': false
-  '@swc/core': false
-  esbuild: false
-  sharp: false
-  unrs-resolver: false
+  "@parcel/watcher": true
+  "@swc/core": true
+  esbuild: true
+  sharp: true
+  unrs-resolver: true
