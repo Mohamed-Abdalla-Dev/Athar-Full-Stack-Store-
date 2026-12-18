@@ -1,0 +1,14 @@
+{
+  "Brand": {
+    "name": "ATHAR",
+    "nameAr": "أثر",
+    "tagline": "Crafted fragrances and luxury gifts that leave a trace"
+  },
+  "Nav": {
+    "shop": "Shop",
+    "collections": "Collections",
+    "gifts": "Gift Sets",
+    "trackOrder": "Track Order",
+    "switchLang": "عربي"
+  }
+}
