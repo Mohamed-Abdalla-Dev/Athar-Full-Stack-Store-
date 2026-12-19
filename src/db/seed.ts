@@ -1,12 +1,14 @@
-import "dotenv/config";
+import "./load-env";
 import { eq } from "drizzle-orm";
 import { db } from "./index";
+import { auth } from "@/lib/auth";
 import {
   categories,
   coupons,
   productImages,
   products,
   productVariants,
+  user,
   type FragranceNotes,
 } from "./schema";
 
@@ -41,8 +43,43 @@ interface SeedProduct {
   }[];
 }
 
+async function seedAdmin() {
+  const adminEmail = (
+    process.env.ADMIN_EMAIL || "admin@athar.store"
+  ).toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD || "AtharAdmin123!";
+  const adminName = process.env.ADMIN_NAME || "Mohamed Abdalla";
+
+  const existing = await db
+    .select({ id: user.id, role: user.role })
+    .from(user)
+    .where(eq(user.email, adminEmail))
+    .limit(1);
+
+  if (existing.length === 0) {
+    // Use Better Auth's own API so password hashing (scrypt) and account rows match 100%
+    await auth.api.signUpEmail({
+      body: {
+        name: adminName,
+        email: adminEmail,
+        password: adminPassword,
+      },
+    });
+    console.log(`Created admin account: ${adminEmail}`);
+  }
+
+  // Promote role to "admin" directly in DB (blocked from client sign-up via input: false)
+  await db
+    .update(user)
+    .set({ role: "admin", emailVerified: true })
+    .where(eq(user.email, adminEmail));
+
+  console.log(`Verified admin role for: ${adminEmail}`);
+}
+
 async function seed() {
   console.log("Seeding ATHAR | أثر catalog...");
+  await seedAdmin();
 
   const categorySeed = [
     {
@@ -58,7 +95,8 @@ async function seed() {
       nameAr: "العنبر والشرقيات",
       nameEn: "Oriental & Amber",
       descriptionAr: "عطور دافئة تمزج العنبر والزعفران والمسك الفاخر.",
-      descriptionEn: "Warm, enveloping compositions of amber, saffron, and musk.",
+      descriptionEn:
+        "Warm, enveloping compositions of amber, saffron, and musk.",
       sortOrder: 1,
     },
     {
@@ -66,7 +104,8 @@ async function seed() {
       nameAr: "الأزهار الراقية",
       nameEn: "Floral Elegance",
       descriptionAr: "روائح مخملية ناعمة من الورد الدمشقي والياسمين.",
-      descriptionEn: "Velvety floral notes anchored in Damask rose and jasmine.",
+      descriptionEn:
+        "Velvety floral notes anchored in Damask rose and jasmine.",
       sortOrder: 2,
     },
     {
@@ -74,7 +113,8 @@ async function seed() {
       nameAr: "صناديق الهدايا الفاخرة",
       nameEn: "Luxury Gift Sets",
       descriptionAr: "هدايا مغلفة بعناية فائقة للمناسبات الخاصة.",
-      descriptionEn: "Curated presentation boxes crafted for memorable gifting.",
+      descriptionEn:
+        "Curated presentation boxes crafted for memorable gifting.",
       sortOrder: 3,
     },
   ];

@@ -1,0 +1,208 @@
+"use client";
+
+import { useState } from "react";
+import { useLocale } from "next-intl";
+import {
+  FolderTree,
+  Globe,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Package,
+  ShoppingBag,
+  Store,
+  TicketPercent,
+  X,
+} from "lucide-react";
+import { toast } from "sonner";
+import { signOut } from "@/lib/auth-client";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import type { AppLocale } from "@/i18n/routing";
+
+interface AdminSidebarProps {
+  adminName: string;
+  adminEmail: string;
+}
+
+export function AdminSidebar({ adminName, adminEmail }: AdminSidebarProps) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const locale = useLocale() as AppLocale;
+  const pathname = usePathname();
+  const router = useRouter();
+  const isAr = locale === "ar";
+  const nextLocale: AppLocale = isAr ? "en" : "ar";
+
+  const navItems = [
+    {
+      href: "/admin",
+      label: isAr ? "نظرة عامة" : "Overview",
+      icon: LayoutDashboard,
+      exact: true,
+    },
+    {
+      href: "/admin/orders",
+      label: isAr ? "الطلبات" : "Orders",
+      icon: ShoppingBag,
+    },
+    {
+      href: "/admin/products",
+      label: isAr ? "العطور والخيارات" : "Products & Variants",
+      icon: Package,
+    },
+    {
+      href: "/admin/categories",
+      label: isAr ? "الفئات" : "Categories",
+      icon: FolderTree,
+    },
+    {
+      href: "/admin/coupons",
+      label: isAr ? "كوبونات الخصم" : "Coupons",
+      icon: TicketPercent,
+    },
+  ];
+
+  const handleSignOut = async () => {
+    await signOut();
+    toast.success(isAr ? "تم تسجيل الخروج" : "Signed out");
+    router.push("/login");
+    router.refresh();
+  };
+
+  const handleSwitchLocale = () => {
+    router.replace(pathname, { locale: nextLocale });
+  };
+
+  const renderNav = () => (
+    <div className="flex h-full flex-col bg-[#0F172A] text-slate-200">
+      {/* Brand Header */}
+      <div className="flex items-center justify-between border-b border-white/10 px-5 py-5">
+        <Link
+          href="/admin"
+          onClick={() => setMobileOpen(false)}
+          className="flex flex-col"
+        >
+          <span className="font-serif text-xl font-semibold tracking-wider text-white">
+            ATHAR <span className="text-[#D4A853]">Admin</span>
+          </span>
+          <span className="text-[11px] tracking-widest text-slate-400">
+            {isAr ? "لوحة إدارة المتجر" : "LUXURY STORE CONSOLE"}
+          </span>
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => setMobileOpen(false)}
+          aria-label="Close sidebar"
+          className="rounded-lg p-1.5 text-slate-400 hover:bg-white/10 hover:text-white lg:hidden"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+
+      {/* Navigation Links */}
+      <nav className="flex-1 space-y-1 px-3 py-4">
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive = item.exact
+            ? pathname === item.href
+            : pathname.startsWith(item.href);
+
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => setMobileOpen(false)}
+              className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                isActive
+                  ? "bg-white/10 text-white shadow-sm ring-1 ring-[#D4A853]/30"
+                  : "text-slate-400 hover:bg-white/5 hover:text-white"
+              }`}
+            >
+              <Icon
+                className={`h-4 w-4 ${isActive ? "text-[#D4A853]" : "text-slate-400"}`}
+              />
+              <span>{item.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Utilities + Admin Account Footer */}
+      <div className="space-y-2 border-t border-white/10 p-3">
+        <div className="flex gap-2">
+          <Link
+            href="/"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
+          >
+            <Store className="h-3.5 w-3.5 text-[#D4A853]" />
+            <span>{isAr ? "المتجر" : "Storefront"}</span>
+          </Link>
+          <button
+            type="button"
+            onClick={handleSwitchLocale}
+            className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
+          >
+            <Globe className="h-3.5 w-3.5 text-[#D4A853]" />
+            <span>{isAr ? "EN" : "عربي"}</span>
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/[0.04] px-3 py-2.5">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-white">
+              {adminName}
+            </p>
+            <p className="truncate text-[11px] text-slate-400" dir="ltr">
+              {adminEmail}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            aria-label={isAr ? "تسجيل الخروج" : "Sign out"}
+            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-rose-400"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Mobile Top Bar */}
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-[#0F172A] px-4 py-3 text-white lg:hidden">
+        <span className="font-serif text-lg font-semibold tracking-wider">
+          ATHAR <span className="text-[#D4A853]">Admin</span>
+        </span>
+        <button
+          type="button"
+          onClick={() => setMobileOpen(true)}
+          aria-label="Open admin menu"
+          className="rounded-lg p-1.5 text-slate-200 hover:bg-white/10"
+        >
+          <Menu className="h-5 w-5" />
+        </button>
+      </div>
+
+      {/* Mobile Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="w-64 shadow-2xl">{renderNav()}</div>
+          <button
+            type="button"
+            aria-label="Close backdrop"
+            onClick={() => setMobileOpen(false)}
+            className="flex-1 bg-black/50 backdrop-blur-xs"
+          />
+        </div>
+      )}
+
+      {/* Desktop Fixed Sidebar */}
+      <aside className="hidden w-64 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">
+        {renderNav()}
+      </aside>
+    </>
+  );
+}

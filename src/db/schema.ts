@@ -49,7 +49,10 @@ export const orderStatusEnum = pgEnum("order_status", [
   "refunded",
 ]);
 
-export const paymentMethodEnum = pgEnum("payment_method", ["stripe", "cod"]);
+export const paymentMethodEnum = pgEnum("payment_method", [
+  "cod",
+  "bank_transfer",
+]);
 
 export const paymentStatusEnum = pgEnum("payment_status", [
   "unpaid",
@@ -252,8 +255,9 @@ export const orders = pgTable(
       .notNull()
       .default("unpaid"),
     status: orderStatusEnum("status").notNull().default("pending"),
-    stripePaymentIntentId: text("stripe_payment_intent_id"),
-    stripeCheckoutSessionId: text("stripe_checkout_session_id"),
+    // صورة إيصال التحويل البنكي / المحفظة (مرفوعة عبر Vercel Blob عند اختيار bank_transfer)
+    paymentReceiptUrl: text("payment_receipt_url"),
+    paymentReceiptKey: text("payment_receipt_key"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

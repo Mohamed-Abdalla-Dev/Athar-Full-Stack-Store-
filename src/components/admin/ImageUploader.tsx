@@ -2,12 +2,14 @@
 
 import { useRef, useState, type ChangeEvent } from "react";
 import Image from "next/image";
+import { upload } from "@vercel/blob/client";
 import { ImagePlus, Loader2, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 
 export interface UploadedImageItem {
   url: string;
+  // Stores the Vercel Blob pathname (or "seed/..." for local seeded images)
   r2Key: string;
   altAr?: string;
   altEn?: string;
@@ -30,6 +32,13 @@ const ALLOWED_TYPES = new Set([
 ]);
 const MAX_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
 
+const MIME_TO_EXT: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/avif": "avif",
+};
+
 export function ImageUploader({
   value,
   onChange,
@@ -39,7 +48,7 @@ export function ImageUploader({
 }: ImageUploaderProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [deletingKey, setDeletingKey] = useState<string | null>(null);
+  const [deletingUrl, setDeletingUrl] = useState<string | null>(null);
 
   const isAr = locale === "ar";
 
@@ -63,7 +72,6 @@ export function ImageUploader({
 
     try {
       for (const file of files) {
-        // 1. Client-side guard for instant feedback (Server validates again!)
         if (!ALLOWED_TYPES.has(file.type)) {
           toast.error(
             isAr
@@ -82,46 +90,18 @@ export function ImageUploader({
           continue;
         }
 
-        // 2. Request a short-lived Presigned PUT URL from our Next.js API
-        const presignRes = await fetch("/api/admin/upload-url", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            folder,
-            contentType: file.type,
-            fileSize: file.size,
-          }),
+        const ext = MIME_TO_EXT[file.type] ?? "jpg";
+        const safePathname = `${folder}/${Date.now()}.${ext}`;
+
+        // Direct Browser -> Vercel Blob upload (uses /api/admin/upload-url to verify admin & mint token)
+        const blob = await upload(safePathname, file, {
+          access: "public",
+          handleUploadUrl: "/api/admin/upload-url",
         });
-
-        if (!presignRes.ok) {
-          const err = (await presignRes.json().catch(() => null)) as {
-            error?: string;
-          } | null;
-          throw new Error(err?.error ?? "Failed to request upload URL");
-        }
-
-        const { uploadUrl, publicUrl, r2Key } = (await presignRes.json()) as {
-          uploadUrl: string;
-          publicUrl: string;
-          r2Key: string;
-        };
-
-        // 3. Upload the binary file DIRECTLY from the browser to Cloudflare R2
-        const uploadRes = await fetch(uploadUrl, {
-          method: "PUT",
-          headers: {
-            "Content-Type": file.type,
-          },
-          body: file,
-        });
-
-        if (!uploadRes.ok) {
-          throw new Error("Direct upload to Cloudflare R2 failed");
-        }
 
         newlyUploaded.push({
-          url: publicUrl,
-          r2Key,
+          url: blob.url,
+          r2Key: blob.pathname,
           isPrimary: value.length === 0 && newlyUploaded.length === 0,
         });
       }
@@ -130,16 +110,16 @@ export function ImageUploader({
         onChange([...value, ...newlyUploaded]);
         toast.success(
           isAr
-            ? "تم رفع الصور بنجاح إلى Cloudflare R2"
-            : "Images uploaded to R2",
+            ? "تم رفع الصور بنجاح إلى Vercel Blob"
+            : "Images uploaded to Vercel Blob",
         );
       }
     } catch (error) {
       console.error(error);
       toast.error(
         isAr
-          ? "فشل رفع الصورة. تأكد من إعداد Cloudflare R2 وCORS."
-          : "Upload failed. Verify Cloudflare R2 credentials and CORS.",
+          ? "فشل رفع الصورة. تأكد من وجود BLOB_READ_WRITE_TOKEN في .env.local."
+          : "Upload failed. Check BLOB_READ_WRITE_TOKEN in .env.local.",
       );
     } finally {
       setIsUploading(false);
@@ -147,43 +127,42 @@ export function ImageUploader({
     }
   };
 
-  const handleRemove = async (r2Key: string) => {
-    setDeletingKey(r2Key);
+  const handleRemove = async (img: UploadedImageItem) => {
+    setDeletingUrl(img.url);
     try {
-      // Remove from Cloudflare R2 if it's a real R2 object
-      if (!r2Key.startsWith("seed/")) {
+      // Only call Vercel Blob DELETE for real Blob URLs (skip local seed images)
+      if (!img.r2Key.startsWith("seed/") && img.url.startsWith("https://")) {
         const res = await fetch("/api/admin/upload-url", {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ r2Key }),
+          body: JSON.stringify({ url: img.url }),
         });
 
         if (!res.ok) {
-          throw new Error("Failed to delete object from R2");
+          throw new Error("Failed to delete image from Vercel Blob");
         }
       }
 
-      const next = value.filter((img) => img.r2Key !== r2Key);
-      // Ensure at least one image stays marked as primary
-      if (next.length > 0 && !next.some((img) => img.isPrimary)) {
+      const next = value.filter((item) => item.url !== img.url);
+      if (next.length > 0 && !next.some((item) => item.isPrimary)) {
         next[0] = { ...next[0], isPrimary: true };
       }
       onChange(next);
     } catch (error) {
       console.error(error);
       toast.error(
-        isAr ? "تعذّر حذف الصورة من السحابة" : "Could not delete image from R2",
+        isAr ? "تعذّر حذف الصورة من السحابة" : "Could not delete image",
       );
     } finally {
-      setDeletingKey(null);
+      setDeletingUrl(null);
     }
   };
 
-  const handleSetPrimary = (r2Key: string) => {
+  const handleSetPrimary = (url: string) => {
     onChange(
       value.map((img) => ({
         ...img,
-        isPrimary: img.r2Key === r2Key,
+        isPrimary: img.url === url,
       })),
     );
   };
@@ -203,11 +182,9 @@ export function ImageUploader({
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
           {value.map((img) => (
             <div
-              key={img.r2Key}
+              key={img.url}
               className={`group relative overflow-hidden rounded-xl border bg-muted ${
-                img.isPrimary
-                  ? "border-gold ring-2 ring-gold/30"
-                  : "border-border"
+                img.isPrimary ? "border-gold ring-2 ring-gold/30" : "border-border"
               }`}
             >
               <div className="relative aspect-square w-full">
@@ -223,7 +200,7 @@ export function ImageUploader({
               <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between gap-1">
                 <button
                   type="button"
-                  onClick={() => handleSetPrimary(img.r2Key)}
+                  onClick={() => handleSetPrimary(img.url)}
                   className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium backdrop-blur-md transition ${
                     img.isPrimary
                       ? "bg-primary text-primary-foreground"
@@ -244,12 +221,12 @@ export function ImageUploader({
 
                 <button
                   type="button"
-                  disabled={deletingKey === img.r2Key}
-                  onClick={() => handleRemove(img.r2Key)}
+                  disabled={deletingUrl === img.url}
+                  onClick={() => handleRemove(img)}
                   aria-label={isAr ? "حذف الصورة" : "Delete image"}
                   className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full bg-white/90 text-destructive backdrop-blur-md transition hover:bg-destructive hover:text-white disabled:opacity-50"
                 >
-                  {deletingKey === img.r2Key ? (
+                  {deletingUrl === img.url ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
                     <Trash2 className="h-3.5 w-3.5" />
@@ -274,8 +251,8 @@ export function ImageUploader({
               <Loader2 className="h-5 w-5 animate-spin text-gold" />
               <span>
                 {isAr
-                  ? "جاري الرفع إلى Cloudflare R2..."
-                  : "Uploading to R2..."}
+                  ? "جاري الرفع إلى Vercel Blob..."
+                  : "Uploading to Vercel Blob..."}
               </span>
             </div>
           ) : (

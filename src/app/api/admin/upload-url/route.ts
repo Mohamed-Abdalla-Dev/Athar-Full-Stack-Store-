@@ -1,56 +1,60 @@
 import { NextResponse } from "next/server";
+import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { z } from "zod";
 import { AuthError, requireAdmin } from "@/lib/auth-guard";
 import {
   ALLOWED_IMAGE_MIME_TYPES,
-  createPresignedUploadUrl,
-  deleteR2Object,
+  deleteBlobImage,
+  isVercelBlobUrl,
   MAX_IMAGE_SIZE_BYTES,
-} from "@/lib/r2";
+} from "@/lib/blob";
 
-const createUploadSchema = z.object({
-  folder: z.enum(["products", "categories"]).default("products"),
-  contentType: z.enum(ALLOWED_IMAGE_MIME_TYPES),
-  fileSize: z
-    .number()
-    .int()
-    .positive()
-    .max(MAX_IMAGE_SIZE_BYTES, "File exceeds 5MB limit"),
-});
-
-const deleteUploadSchema = z.object({
-  r2Key: z
+const deleteBlobSchema = z.object({
+  url: z
     .string()
-    .min(1)
-    .refine(
-      (key) => key.startsWith("products/") || key.startsWith("categories/"),
-      "Invalid R2 key prefix",
-    ),
+    .url()
+    .refine(isVercelBlobUrl, "URL must belong to Vercel Blob storage"),
 });
 
 /**
  * POST /api/admin/upload-url
- * Validates admin auth + file metadata, returns a 2-minute signed R2 PUT URL.
+ * Official Vercel Blob client-upload handshake:
+ * 1. Browser requests a short-lived client upload token.
+ * 2. `onBeforeGenerateToken` verifies `requireAdmin()` and locks MIME types, size (5MB), and folder prefix.
+ * 3. Browser uploads the binary image DIRECTLY to Vercel Blob (bypassing the 4.5MB serverless body limit).
  */
-export async function POST(request: Request) {
+export async function POST(request: Request): Promise<NextResponse> {
+  const body = (await request.json()) as HandleUploadBody;
+
   try {
-    await requireAdmin();
+    const jsonResponse = await handleUpload({
+      body,
+      request,
+      onBeforeGenerateToken: async (pathname) => {
+        // Security gate: only authenticated admins can mint upload tokens
+        await requireAdmin();
 
-    const body: unknown = await request.json();
-    const parsed = createUploadSchema.safeParse(body);
+        const allowedPrefixes = ["products/", "categories/"];
+        const hasValidPrefix = allowedPrefixes.some((prefix) =>
+          pathname.startsWith(prefix),
+        );
 
-    if (!parsed.success) {
-      return NextResponse.json(
-        {
-          error: "Invalid upload parameters",
-          details: z.flattenError(parsed.error).fieldErrors,
-        },
-        { status: 400 },
-      );
-    }
+        if (!hasValidPrefix) {
+          throw new AuthError("Invalid upload folder path", 400);
+        }
 
-    const result = await createPresignedUploadUrl(parsed.data);
-    return NextResponse.json(result, { status: 200 });
+        return {
+          allowedContentTypes: [...ALLOWED_IMAGE_MIME_TYPES],
+          maximumSizeInBytes: MAX_IMAGE_SIZE_BYTES,
+          addRandomSuffix: true,
+        };
+      },
+      onUploadCompleted: async () => {
+        // DB persistence happens atomically when the admin saves the product form
+      },
+    });
+
+    return NextResponse.json(jsonResponse);
   } catch (error) {
     if (error instanceof AuthError) {
       return NextResponse.json(
@@ -59,30 +63,29 @@ export async function POST(request: Request) {
       );
     }
 
-    console.error("[R2 upload-url POST]", error);
     return NextResponse.json(
-      { error: "Failed to create upload URL" },
-      { status: 500 },
+      { error: (error as Error).message || "Upload handshake failed" },
+      { status: 400 },
     );
   }
 }
 
 /**
  * DELETE /api/admin/upload-url
- * Deletes an uploaded object from R2 when the admin removes it.
+ * Deletes an uploaded image from Vercel Blob when removed by an admin.
  */
-export async function DELETE(request: Request) {
+export async function DELETE(request: Request): Promise<NextResponse> {
   try {
     await requireAdmin();
 
     const body: unknown = await request.json();
-    const parsed = deleteUploadSchema.safeParse(body);
+    const parsed = deleteBlobSchema.safeParse(body);
 
     if (!parsed.success) {
-      return NextResponse.json({ error: "Invalid R2 key" }, { status: 400 });
+      return NextResponse.json({ error: "Invalid Blob URL" }, { status: 400 });
     }
 
-    await deleteR2Object(parsed.data.r2Key);
+    await deleteBlobImage(parsed.data.url);
     return NextResponse.json({ deleted: true }, { status: 200 });
   } catch (error) {
     if (error instanceof AuthError) {
@@ -92,9 +95,9 @@ export async function DELETE(request: Request) {
       );
     }
 
-    console.error("[R2 upload-url DELETE]", error);
+    console.error("[Vercel Blob DELETE]", error);
     return NextResponse.json(
-      { error: "Failed to delete file from R2" },
+      { error: "Failed to delete image from Vercel Blob" },
       { status: 500 },
     );
   }
