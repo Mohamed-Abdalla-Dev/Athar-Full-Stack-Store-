@@ -5,6 +5,8 @@ import { getMessages } from "next-intl/server";
 import { Cairo, Cormorant_Garamond, Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import { routing } from "@/i18n/routing";
+import { CartProvider } from "@/components/store/CartProvider";
+import { CartDrawer } from "@/components/store/CartDrawer";
 import "../globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -63,7 +65,10 @@ export default async function LocaleLayout({
     >
       <body className="min-h-screen bg-background text-foreground flex flex-col">
         <NextIntlClientProvider messages={messages}>
-          {children}
+          <CartProvider>
+            {children}
+            <CartDrawer />
+          </CartProvider>
           <Toaster
             position={dir === "rtl" ? "top-left" : "top-right"}
             richColors

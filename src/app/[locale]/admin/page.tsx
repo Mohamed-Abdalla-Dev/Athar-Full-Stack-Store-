@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
 import {
   AlertTriangle,
   DollarSign,
@@ -256,7 +255,6 @@ export default async function AdminOverviewPage({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-  setRequestLocale(locale);
   const isAr = locale === "ar";
 
   return (

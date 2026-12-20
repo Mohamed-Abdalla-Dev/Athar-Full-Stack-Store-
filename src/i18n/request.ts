@@ -1,18 +1,22 @@
+import { locale as getRootLocale } from "next/root-params";
 import { getRequestConfig } from "next-intl/server";
 import { hasLocale } from "next-intl";
 import { routing } from "./routing";
-import * as rootParams from "next/root-params";
-import { notFound } from "next/navigation";
 
-export default getRequestConfig(async ({ locale }) => {
-  if (!locale) {
-    const paramValue = await rootParams.locale();
-    if (hasLocale(routing.locales, paramValue)) {
-      locale = paramValue;
-    } else {
-      notFound();
+export default getRequestConfig(async ({ locale: overrideLocale }) => {
+  let candidate = overrideLocale;
+
+  if (!candidate) {
+    try {
+      candidate = await getRootLocale();
+    } catch {
+      candidate = routing.defaultLocale;
     }
   }
+
+  const locale = hasLocale(routing.locales, candidate)
+    ? candidate
+    : routing.defaultLocale;
 
   return {
     locale,

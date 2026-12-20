@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useActionState } from "react";
 import { useLocale } from "next-intl";
-import { Loader2, Lock, Mail } from "lucide-react";
-import { toast } from "sonner";
-import { signIn } from "@/lib/auth-client";
-import { Link, useRouter } from "@/i18n/navigation";
+import { AlertCircle, Loader2, Lock, Mail } from "lucide-react";
+import { loginAction, type LoginActionState } from "@/actions/auth";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,45 +14,16 @@ interface LoginFormProps {
   redirectTo?: string;
 }
 
+const initialState: LoginActionState = {};
+
 export function LoginForm({ redirectTo = "/admin" }: LoginFormProps) {
   const locale = useLocale() as AppLocale;
-  const router = useRouter();
   const isAr = locale === "ar";
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
-
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsLoading(true);
-
-    try {
-      const { error } = await signIn.email({
-        email: email.trim().toLowerCase(),
-        password,
-      });
-
-      if (error) {
-        toast.error(
-          isAr
-            ? "البريد الإلكتروني أو كلمة المرور غير صحيحة"
-            : error.message || "Invalid email or password",
-        );
-        setIsLoading(false);
-        return;
-      }
-
-      toast.success(isAr ? "تم تسجيل الدخول بنجاح" : "Signed in successfully");
-      router.push(redirectTo);
-      router.refresh();
-    } catch {
-      toast.error(
-        isAr ? "حدث خطأ أثناء تسجيل الدخول" : "Something went wrong",
-      );
-      setIsLoading(false);
-    }
-  };
+  const [state, formAction, isPending] = useActionState(
+    loginAction,
+    initialState,
+  );
 
   return (
     <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-sm">
@@ -74,7 +44,10 @@ export function LoginForm({ redirectTo = "/admin" }: LoginFormProps) {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form action={formAction} className="space-y-4">
+        <input type="hidden" name="locale" value={locale} />
+        <input type="hidden" name="redirectTo" value={redirectTo} />
+
         <div className="space-y-1.5">
           <Label htmlFor="login-email">
             {isAr ? "البريد الإلكتروني" : "Email Address"}
@@ -83,12 +56,11 @@ export function LoginForm({ redirectTo = "/admin" }: LoginFormProps) {
             <Mail className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="login-email"
+              name="email"
               type="email"
               dir="ltr"
               required
               autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
               placeholder="admin@athar.store"
               className="ps-9"
             />
@@ -103,24 +75,33 @@ export function LoginForm({ redirectTo = "/admin" }: LoginFormProps) {
             <Lock className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="login-password"
+              name="password"
               type="password"
               dir="ltr"
               required
               autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
               className="ps-9"
             />
           </div>
         </div>
 
+        {state.error && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-medium text-destructive"
+          >
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{state.error}</span>
+          </div>
+        )}
+
         <Button
           type="submit"
-          disabled={isLoading}
+          disabled={isPending}
           className="mt-2 h-11 w-full rounded-xl"
         >
-          {isLoading ? (
+          {isPending ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
               <span>{isAr ? "جاري الدخول..." : "Signing in..."}</span>

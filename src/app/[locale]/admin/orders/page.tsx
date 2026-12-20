@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { getAdminOrders } from "@/data/admin";
 import { OrdersManager } from "@/components/admin/OrdersManager";
@@ -21,8 +20,6 @@ export default async function AdminOrdersPage({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-  setRequestLocale(locale);
-
   return (
     <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
       <OrdersContent />

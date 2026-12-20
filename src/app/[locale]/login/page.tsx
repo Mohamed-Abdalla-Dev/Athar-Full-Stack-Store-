@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -29,8 +28,6 @@ export default async function LoginPage({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-
-  setRequestLocale(locale);
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4 py-12">

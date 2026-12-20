@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
-import { setRequestLocale } from "next-intl/server";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { redirect } from "@/i18n/navigation";
 import { getServerSession } from "@/lib/auth-guard";
@@ -61,8 +60,6 @@ export default async function AdminLayout({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-
-  setRequestLocale(locale);
 
   return (
     <Suspense fallback={<AdminShellSkeleton />}>

@@ -1,7 +1,6 @@
 import { createAuthClient } from "better-auth/react";
 
-export const authClient = createAuthClient({
-  baseURL: process.env.NEXT_PUBLIC_SITE_URL,
-});
+// Omit baseURL so Better Auth automatically uses the current origin (/api/auth)
+export const authClient = createAuthClient();
 
 export const { signIn, signUp, signOut, useSession } = authClient;

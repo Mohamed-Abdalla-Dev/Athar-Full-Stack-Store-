@@ -1,8 +1,9 @@
 import "./load-env";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "./index";
 import { auth } from "@/lib/auth";
 import {
+  account,
   categories,
   coupons,
   productImages,
@@ -66,6 +67,20 @@ async function seedAdmin() {
       },
     });
     console.log(`Created admin account: ${adminEmail}`);
+  } else {
+    // Keep admin password in Neon synced with ADMIN_PASSWORD from .env.local
+    const ctx = await auth.$context;
+    const hashedPassword = await ctx.password.hash(adminPassword);
+    await db
+      .update(account)
+      .set({ password: hashedPassword })
+      .where(
+        and(
+          eq(account.userId, existing[0].id),
+          eq(account.providerId, "credential"),
+        ),
+      );
+    console.log(`Synced admin password for: ${adminEmail}`);
   }
 
   // Promote role to "admin" directly in DB (blocked from client sign-up via input: false)
