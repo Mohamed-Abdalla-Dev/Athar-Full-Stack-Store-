@@ -13,6 +13,7 @@ import { routing, type AppLocale } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
 import { getAdminOverviewStats } from "@/data/admin";
 import { formatPrice } from "@/lib/format";
+import { getCityLabel } from "@/lib/pricing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -211,7 +212,9 @@ async function OverviewContent({ locale }: { locale: AppLocale }) {
                         {order.orderNumber}
                       </TableCell>
                       <TableCell>{order.customerName}</TableCell>
-                      <TableCell>{order.shippingCity}</TableCell>
+                      <TableCell>
+                        {getCityLabel(order.shippingCity, locale)}
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline">
                           {order.paymentMethod === "cod"

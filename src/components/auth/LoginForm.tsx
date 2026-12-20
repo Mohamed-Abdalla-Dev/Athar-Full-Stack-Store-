@@ -52,13 +52,12 @@ export function LoginForm({ redirectTo = "/admin" }: LoginFormProps) {
           <Label htmlFor="login-email">
             {isAr ? "البريد الإلكتروني" : "Email Address"}
           </Label>
-          <div className="relative">
+          <div className="relative" dir="ltr">
             <Mail className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="login-email"
               name="email"
               type="email"
-              dir="ltr"
               required
               autoComplete="email"
               placeholder="admin@athar.store"
@@ -71,13 +70,12 @@ export function LoginForm({ redirectTo = "/admin" }: LoginFormProps) {
           <Label htmlFor="login-password">
             {isAr ? "كلمة المرور" : "Password"}
           </Label>
-          <div className="relative">
+          <div className="relative" dir="ltr">
             <Lock className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               id="login-password"
               name="password"
               type="password"
-              dir="ltr"
               required
               autoComplete="current-password"
               placeholder="••••••••"

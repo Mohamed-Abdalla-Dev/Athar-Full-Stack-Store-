@@ -3,7 +3,6 @@
 import { useActionState, useRef, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { useLocale } from "next-intl";
-import { upload } from "@vercel/blob/client";
 import {
   AlertCircle,
   Check,
@@ -11,7 +10,9 @@ import {
   Copy,
   Landmark,
   Loader2,
+  MessageCircle,
   ShoppingBag,
+  Trash2,
   Truck,
   Upload,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import {
   SHIPPING_CITIES,
 } from "@/lib/pricing";
 import { formatPrice } from "@/lib/format";
+import { buildCustomerConfirmWhatsAppUrl } from "@/lib/whatsapp";
 import { useCart } from "@/components/store/CartProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +45,7 @@ export function CheckoutClient() {
   );
   const [receiptUrl, setReceiptUrl] = useState("");
   const [receiptKey, setReceiptKey] = useState("");
+  const [receiptDeleteToken, setReceiptDeleteToken] = useState("");
   const [receiptPreview, setReceiptPreview] = useState("");
   const [isUploadingReceipt, setIsUploadingReceipt] = useState(false);
   const [copiedOrder, setCopiedOrder] = useState(false);
@@ -82,17 +85,47 @@ export function CheckoutClient() {
 
     setIsUploadingReceipt(true);
     try {
-      const ext = file.type.split("/")[1] || "jpg";
-      // Upload directly to Private Vercel Blob (only admins can view receipts via /api/blob/receipts/*)
-      const blob = await upload(`receipts/${Date.now()}.${ext}`, file, {
-        access: "private",
-        handleUploadUrl: "/api/upload-receipt",
+      const formData = new FormData();
+      formData.append("file", file);
+
+      // If replacing an existing receipt, pass previousKey + HMAC token so the server deletes the old blob!
+      if (receiptKey && receiptDeleteToken) {
+        formData.append("previousKey", receiptKey);
+        formData.append("previousDeleteToken", receiptDeleteToken);
+      }
+
+      const res = await fetch("/api/upload-receipt", {
+        method: "POST",
+        body: formData,
       });
-      setReceiptUrl(`/api/blob/${blob.pathname}`);
-      setReceiptKey(blob.url);
+
+      if (!res.ok) {
+        throw new Error("Receipt upload failed");
+      }
+
+      const uploaded = (await res.json()) as {
+        url: string;
+        key: string;
+        deleteToken: string;
+      };
+
+      if (receiptPreview) {
+        URL.revokeObjectURL(receiptPreview);
+      }
+
+      setReceiptUrl(uploaded.url);
+      setReceiptKey(uploaded.key);
+      setReceiptDeleteToken(uploaded.deleteToken);
       setReceiptPreview(URL.createObjectURL(file));
+
       toast.success(
-        isAr ? "تم رفع صورة الإيصال بنجاح" : "Receipt uploaded successfully",
+        receiptKey
+          ? isAr
+            ? "تم استبدال الإيصال وحذف الصورة القديمة من السحابة"
+            : "Receipt replaced & previous file cleaned up"
+          : isAr
+            ? "تم رفع صورة الإيصال بنجاح"
+            : "Receipt uploaded successfully",
       );
     } catch {
       toast.error(
@@ -101,6 +134,33 @@ export function CheckoutClient() {
     } finally {
       setIsUploadingReceipt(false);
       e.target.value = "";
+    }
+  };
+
+  const handleRemoveReceipt = async () => {
+    if (!receiptKey || !receiptDeleteToken) return;
+    setIsUploadingReceipt(true);
+    try {
+      await fetch("/api/upload-receipt", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          key: receiptKey,
+          deleteToken: receiptDeleteToken,
+        }),
+      });
+      if (receiptPreview) {
+        URL.revokeObjectURL(receiptPreview);
+      }
+      setReceiptUrl("");
+      setReceiptKey("");
+      setReceiptDeleteToken("");
+      setReceiptPreview("");
+      toast.success(isAr ? "تم حذف صورة الإيصال" : "Receipt removed");
+    } catch {
+      toast.error(isAr ? "تعذّر حذف الإيصال" : "Could not remove receipt");
+    } finally {
+      setIsUploadingReceipt(false);
     }
   };
 
@@ -178,6 +238,27 @@ export function CheckoutClient() {
               {isAr ? "تتبع حالة طلبك" : "Track Your Order"}
             </Button>
           </Link>
+          <a
+            href={buildCustomerConfirmWhatsAppUrl({
+              orderNumber: order.orderNumber,
+              totalCents: order.totalCents,
+              paymentMethod: order.paymentMethod,
+              locale,
+            })}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Button
+              type="button"
+              variant="outline"
+              className="h-11 rounded-full border-emerald-300 bg-emerald-50 px-6 text-emerald-800 hover:bg-emerald-100"
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span>
+                {isAr ? "تأكيد عبر واتساب المتجر" : "Confirm on WhatsApp"}
+              </span>
+            </Button>
+          </a>
           <Link href="/shop">
             <Button variant="outline" className="h-11 rounded-full px-7">
               {isAr ? "متابعة التسوق" : "Continue Shopping"}
@@ -430,14 +511,27 @@ export function CheckoutClient() {
                       </p>
                     </div>
                   </div>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => fileInputRef.current?.click()}
-                  >
-                    {isAr ? "تغيير" : "Replace"}
-                  </Button>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isUploadingReceipt}
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      {isAr ? "تغيير" : "Replace"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={isUploadingReceipt}
+                      onClick={handleRemoveReceipt}
+                      aria-label={isAr ? "حذف الإيصال" : "Remove receipt"}
+                    >
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
                 </div>
               ) : (
                 <Button

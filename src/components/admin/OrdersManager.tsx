@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import Image from "next/image";
 import { useLocale } from "next-intl";
-import { CheckCircle2, Eye, ReceiptText, X } from "lucide-react";
+import { CheckCircle2, Eye, MessageCircle, ReceiptText, X } from "lucide-react";
 import { toast } from "sonner";
 import type { AppLocale } from "@/i18n/routing";
 import type { getAdminOrders } from "@/data/admin";
@@ -12,6 +12,8 @@ import {
   updateOrderStatusAction,
 } from "@/actions/admin";
 import { formatPrice } from "@/lib/format";
+import { getCityLabel } from "@/lib/pricing";
+import { buildAdminNotifyWhatsAppUrl } from "@/lib/whatsapp";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -166,8 +168,10 @@ export function OrdersManager({
                           {order.customerName}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {order.shippingCity} •{" "}
-                          <span dir="ltr">{order.customerPhone}</span>
+                          {getCityLabel(order.shippingCity, locale)} •{" "}
+                          <span dir="ltr" className="inline-block">
+                            {order.customerPhone}
+                          </span>
                         </p>
                       </TableCell>
                       <TableCell>
@@ -221,15 +225,35 @@ export function OrdersManager({
                         {formatPrice(order.totalCents, locale)}
                       </TableCell>
                       <TableCell className="text-end">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setSelectedOrder(order)}
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          <span>{isAr ? "عرض" : "View"}</span>
-                        </Button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <a
+                            href={buildAdminNotifyWhatsAppUrl(order, locale)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={
+                              isAr
+                                ? `إرسال إشعار واتساب للعميل ${order.customerName}`
+                                : `Notify ${order.customerName} on WhatsApp`
+                            }
+                            title={
+                              isAr
+                                ? "إرسال إشعار واتساب للعميل"
+                                : "Notify Customer on WhatsApp"
+                            }
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition hover:bg-emerald-600 hover:text-white"
+                          >
+                            <MessageCircle className="h-3.5 w-3.5" />
+                          </a>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setSelectedOrder(order)}
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            <span>{isAr ? "عرض" : "View"}</span>
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))}
@@ -247,20 +271,36 @@ export function OrdersManager({
             <div className="mb-5 flex items-center justify-between border-b border-border pb-3">
               <div>
                 <h2 className="font-mono text-lg font-bold text-foreground">
-                  {selectedOrder.orderNumber}
+                  <span dir="ltr" className="inline-block">
+                    {selectedOrder.orderNumber}
+                  </span>
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  {selectedOrder.customerName} — {selectedOrder.shippingCity}
+                  {selectedOrder.customerName} —{" "}
+                  {getCityLabel(selectedOrder.shippingCity, locale)}
                 </p>
               </div>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => setSelectedOrder(null)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center gap-2">
+                <a
+                  href={buildAdminNotifyWhatsAppUrl(selectedOrder, locale)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  <span>
+                    {isAr ? "إشعار العميل عبر واتساب" : "Notify on WhatsApp"}
+                  </span>
+                </a>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => setSelectedOrder(null)}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
 
             <div className="space-y-5">
@@ -270,24 +310,32 @@ export function OrdersManager({
                   <p className="text-xs text-muted-foreground">
                     {isAr ? "الهاتف" : "Phone"}
                   </p>
-                  <p dir="ltr" className="font-medium">
-                    {selectedOrder.customerPhone}
+                  <p className="mt-0.5 font-medium">
+                    <span dir="ltr" className="inline-block">
+                      {selectedOrder.customerPhone}
+                    </span>
                   </p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">
                     {isAr ? "البريد الإلكتروني" : "Email"}
                   </p>
-                  <p dir="ltr" className="font-medium">
-                    {selectedOrder.customerEmail}
+                  <p className="mt-0.5 font-medium break-all">
+                    <span dir="ltr" className="inline-block">
+                      {selectedOrder.customerEmail}
+                    </span>
                   </p>
                 </div>
                 <div className="sm:col-span-2">
                   <p className="text-xs text-muted-foreground">
                     {isAr ? "العنوان" : "Shipping Address"}
                   </p>
-                  <p className="font-medium">
-                    {selectedOrder.shippingCountry}، {selectedOrder.shippingCity} —{" "}
+                  <p className="mt-0.5 font-medium">
+                    {isAr && selectedOrder.shippingCountry === "Libya"
+                      ? "ليبيا"
+                      : selectedOrder.shippingCountry}
+                    {isAr ? "، " : ", "}
+                    {getCityLabel(selectedOrder.shippingCity, locale)} —{" "}
                     {selectedOrder.shippingAddress}
                   </p>
                 </div>

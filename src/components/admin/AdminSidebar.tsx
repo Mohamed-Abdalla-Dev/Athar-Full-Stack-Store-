@@ -152,8 +152,10 @@ export function AdminSidebar({ adminName, adminEmail }: AdminSidebarProps) {
             <p className="truncate text-xs font-semibold text-white">
               {adminName}
             </p>
-            <p className="truncate text-[11px] text-slate-400" dir="ltr">
-              {adminEmail}
+            <p className="truncate text-[11px] text-slate-400">
+              <span dir="ltr" className="inline-block">
+                {adminEmail}
+              </span>
             </p>
           </div>
           <button
