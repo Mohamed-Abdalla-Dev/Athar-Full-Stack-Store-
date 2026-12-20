@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { useActionState, useRef, useState, type ChangeEvent } from "react";
 import Image from "next/image";
 import { useLocale } from "next-intl";
 import { upload } from "@vercel/blob/client";
@@ -43,21 +43,25 @@ export function CheckoutClient() {
   );
   const [receiptUrl, setReceiptUrl] = useState("");
   const [receiptKey, setReceiptKey] = useState("");
+  const [receiptPreview, setReceiptPreview] = useState("");
   const [isUploadingReceipt, setIsUploadingReceipt] = useState(false);
   const [copiedOrder, setCopiedOrder] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  // Clear local cart directly inside the React 19 action handler — ZERO useEffect needed!
   const [state, formAction, isPending] = useActionState(
-    placeOrderAction,
+    async (
+      prevState: PlaceOrderState,
+      formData: FormData,
+    ): Promise<PlaceOrderState> => {
+      const result = await placeOrderAction(prevState, formData);
+      if (result.ok && result.order) {
+        clearCart();
+      }
+      return result;
+    },
     initialState,
   );
-
-  // Clear local cart once the server confirms order creation
-  useEffect(() => {
-    if (state.ok && state.order) {
-      clearCart();
-    }
-  }, [state.ok, state.order, clearCart]);
 
   const afterDiscount = Math.max(0, subtotalCents - discountCents);
   const shippingCents =
@@ -79,12 +83,14 @@ export function CheckoutClient() {
     setIsUploadingReceipt(true);
     try {
       const ext = file.type.split("/")[1] || "jpg";
+      // Upload directly to Private Vercel Blob (only admins can view receipts via /api/blob/receipts/*)
       const blob = await upload(`receipts/${Date.now()}.${ext}`, file, {
-        access: "public",
+        access: "private",
         handleUploadUrl: "/api/upload-receipt",
       });
-      setReceiptUrl(blob.url);
-      setReceiptKey(blob.pathname);
+      setReceiptUrl(`/api/blob/${blob.pathname}`);
+      setReceiptKey(blob.url);
+      setReceiptPreview(URL.createObjectURL(file));
       toast.success(
         isAr ? "تم رفع صورة الإيصال بنجاح" : "Receipt uploaded successfully",
       );
@@ -407,9 +413,10 @@ export function CheckoutClient() {
                   <div className="flex items-center gap-3">
                     <div className="relative h-12 w-12 overflow-hidden rounded-lg border border-border">
                       <Image
-                        src={receiptUrl}
+                        src={receiptPreview || receiptUrl}
                         alt="Receipt preview"
                         fill
+                        unoptimized
                         sizes="48px"
                         className="object-cover"
                       />

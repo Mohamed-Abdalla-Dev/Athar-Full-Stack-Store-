@@ -18,10 +18,7 @@ const deleteBlobSchema = z.object({
 
 /**
  * POST /api/admin/upload-url
- * Official Vercel Blob client-upload handshake:
- * 1. Browser requests a short-lived client upload token.
- * 2. `onBeforeGenerateToken` verifies `requireAdmin()` and locks MIME types, size (5MB), and folder prefix.
- * 3. Browser uploads the binary image DIRECTLY to Vercel Blob (bypassing the 4.5MB serverless body limit).
+ * Admin-protected Private Vercel Blob client-upload handshake.
  */
 export async function POST(request: Request): Promise<NextResponse> {
   const body = (await request.json()) as HandleUploadBody;
@@ -31,7 +28,6 @@ export async function POST(request: Request): Promise<NextResponse> {
       body,
       request,
       onBeforeGenerateToken: async (pathname) => {
-        // Security gate: only authenticated admins can mint upload tokens
         await requireAdmin();
 
         const allowedPrefixes = ["products/", "categories/"];
@@ -48,9 +44,6 @@ export async function POST(request: Request): Promise<NextResponse> {
           maximumSizeInBytes: MAX_IMAGE_SIZE_BYTES,
           addRandomSuffix: true,
         };
-      },
-      onUploadCompleted: async () => {
-        // DB persistence happens atomically when the admin saves the product form
       },
     });
 
@@ -72,7 +65,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 
 /**
  * DELETE /api/admin/upload-url
- * Deletes an uploaded image from Vercel Blob when removed by an admin.
+ * Deletes a Private Vercel Blob image when removed by an admin.
  */
 export async function DELETE(request: Request): Promise<NextResponse> {
   try {

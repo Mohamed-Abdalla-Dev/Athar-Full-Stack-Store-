@@ -112,7 +112,14 @@ export async function placeOrderAction(
 
   // Enforce bank transfer receipt image when customer chooses bank_transfer
   if (data.paymentMethod === "bank_transfer") {
-    if (!data.paymentReceiptUrl || !isVercelBlobUrl(data.paymentReceiptUrl)) {
+    const validProxyUrl =
+      Boolean(data.paymentReceiptUrl) &&
+      data.paymentReceiptUrl!.startsWith("/api/blob/receipts/");
+    const validBlobKey =
+      Boolean(data.paymentReceiptKey) &&
+      isVercelBlobUrl(data.paymentReceiptKey!);
+
+    if (!validProxyUrl || !validBlobKey) {
       return {
         ok: false,
         error: isAr

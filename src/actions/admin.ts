@@ -372,9 +372,13 @@ export async function deleteProductAction(
 
     await db.delete(products).where(eq(products.id, productId));
 
-    // Clean up real Vercel Blob images in best-effort mode (skipping local seed images)
+    // Clean up real Vercel Blob images in best-effort mode (r2Key holds private Blob URL)
     await Promise.allSettled(
-      target.images.map((img) => deleteBlobImage(img.url)),
+      target.images.map((img) =>
+        deleteBlobImage(
+          img.r2Key.startsWith("https://") ? img.r2Key : img.url,
+        ),
+      ),
     );
 
     updateTag(CACHE_TAGS.products);

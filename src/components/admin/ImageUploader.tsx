@@ -93,15 +93,16 @@ export function ImageUploader({
         const ext = MIME_TO_EXT[file.type] ?? "jpg";
         const safePathname = `${folder}/${Date.now()}.${ext}`;
 
-        // Direct Browser -> Vercel Blob upload (uses /api/admin/upload-url to verify admin & mint token)
+        // Direct Browser -> Private Vercel Blob upload (served safely via /api/blob/[...pathname])
         const blob = await upload(safePathname, file, {
-          access: "public",
+          access: "private",
           handleUploadUrl: "/api/admin/upload-url",
         });
 
         newlyUploaded.push({
-          url: blob.url,
-          r2Key: blob.pathname,
+          url: `/api/blob/${blob.pathname}`,
+          // Store real private Blob URL in r2Key so del() can remove it later
+          r2Key: blob.url,
           isPrimary: value.length === 0 && newlyUploaded.length === 0,
         });
       }
@@ -130,12 +131,18 @@ export function ImageUploader({
   const handleRemove = async (img: UploadedImageItem) => {
     setDeletingUrl(img.url);
     try {
-      // Only call Vercel Blob DELETE for real Blob URLs (skip local seed images)
-      if (!img.r2Key.startsWith("seed/") && img.url.startsWith("https://")) {
+      // Delete real Vercel Blob using the stored private blob URL in r2Key
+      const blobUrl = img.r2Key.startsWith("https://")
+        ? img.r2Key
+        : img.url.startsWith("https://")
+          ? img.url
+          : null;
+
+      if (blobUrl && !img.r2Key.startsWith("seed/")) {
         const res = await fetch("/api/admin/upload-url", {
           method: "DELETE",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: img.url }),
+          body: JSON.stringify({ url: blobUrl }),
         });
 
         if (!res.ok) {

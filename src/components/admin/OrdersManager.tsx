@@ -358,6 +358,7 @@ export function OrdersManager({
                         src={selectedOrder.paymentReceiptUrl}
                         alt="Bank receipt"
                         fill
+                        unoptimized
                         sizes="600px"
                         className="object-contain"
                       />

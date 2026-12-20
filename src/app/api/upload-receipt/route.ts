@@ -6,8 +6,8 @@ const MAX_RECEIPT_SIZE_BYTES = 3 * 1024 * 1024; // 3 MB
 
 /**
  * POST /api/upload-receipt
- * Scoped customer upload handshake strictly for bank-transfer receipt screenshots.
- * Locked to `receipts/` prefix, image MIME types only, and max 3MB.
+ * Scoped customer upload handshake strictly for bank-transfer receipt screenshots
+ * stored privately in Vercel Blob (viewable only by admins via /api/blob/receipts/*).
  */
 export async function POST(request: Request): Promise<NextResponse> {
   const body = (await request.json()) as HandleUploadBody;
@@ -26,9 +26,6 @@ export async function POST(request: Request): Promise<NextResponse> {
           maximumSizeInBytes: MAX_RECEIPT_SIZE_BYTES,
           addRandomSuffix: true,
         };
-      },
-      onUploadCompleted: async () => {
-        // Attached to the order inside `placeOrderAction`
       },
     });
 
