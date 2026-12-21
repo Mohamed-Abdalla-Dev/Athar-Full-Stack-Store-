@@ -96,8 +96,12 @@ export async function upsertCategoryAction(
       categoryId = created.id;
     }
 
-    // Immediate read-your-own-writes cache invalidation (Next.js 16)
+    // Immediate read-your-own-writes cache invalidation + client router cache refresh
     updateTag(CACHE_TAGS.categories);
+    revalidatePath("/ar");
+    revalidatePath("/en");
+    revalidatePath("/ar/shop");
+    revalidatePath("/en/shop");
     revalidatePath("/ar/admin/categories");
     revalidatePath("/en/admin/categories");
 
@@ -116,6 +120,10 @@ export async function deleteCategoryAction(
 
     updateTag(CACHE_TAGS.categories);
     updateTag(CACHE_TAGS.products);
+    revalidatePath("/ar");
+    revalidatePath("/en");
+    revalidatePath("/ar/shop");
+    revalidatePath("/en/shop");
     revalidatePath("/ar/admin/categories");
     revalidatePath("/en/admin/categories");
 
@@ -346,6 +354,13 @@ export async function upsertProductAction(
     if (result.oldSlug && result.oldSlug !== result.slug) {
       updateTag(CACHE_TAGS.product(result.oldSlug));
     }
+    // Invalidate storefront + admin routes so Next.js Client Router Cache refreshes immediately
+    revalidatePath("/ar");
+    revalidatePath("/en");
+    revalidatePath("/ar/shop");
+    revalidatePath("/en/shop");
+    revalidatePath("/ar/admin");
+    revalidatePath("/en/admin");
     revalidatePath("/ar/admin/products");
     revalidatePath("/en/admin/products");
 
@@ -383,6 +398,12 @@ export async function deleteProductAction(
 
     updateTag(CACHE_TAGS.products);
     updateTag(CACHE_TAGS.product(target.slug));
+    revalidatePath("/ar");
+    revalidatePath("/en");
+    revalidatePath("/ar/shop");
+    revalidatePath("/en/shop");
+    revalidatePath("/ar/admin");
+    revalidatePath("/en/admin");
     revalidatePath("/ar/admin/products");
     revalidatePath("/en/admin/products");
 

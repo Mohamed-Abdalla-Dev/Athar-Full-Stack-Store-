@@ -70,6 +70,7 @@ export function StoreFooter({ locale }: { locale: AppLocale }) {
               <li>
                 <Link
                   href="/admin"
+                  prefetch={false}
                   className="font-medium text-gold transition hover:underline"
                 >
                   {isAr ? "لوحة التاجر" : "Merchant Console"}

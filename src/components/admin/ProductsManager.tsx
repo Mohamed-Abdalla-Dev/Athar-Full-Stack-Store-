@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useActionState, useState, useTransition } from "react";
 import Image from "next/image";
 import { useLocale } from "next-intl";
 import {
@@ -216,81 +216,80 @@ export function ProductsManager({
     }));
   };
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-
+  const [, saveFormAction, isSaving] = useActionState(async () => {
     if (form.images.length === 0) {
       toast.error(
-        isAr ? "يرجى رفع صورة واحدة على الأقل للعطر" : "Please upload at least one image",
+        isAr
+          ? "يرجى رفع صورة واحدة على الأقل للعطر"
+          : "Please upload at least one image",
       );
-      return;
+      return { ok: false };
     }
 
-    startTransition(async () => {
-      const hasNotes =
-        form.notesTopAr ||
-        form.notesTopEn ||
-        form.notesHeartAr ||
-        form.notesHeartEn ||
-        form.notesBaseAr ||
-        form.notesBaseEn;
+    const hasNotes =
+      form.notesTopAr ||
+      form.notesTopEn ||
+      form.notesHeartAr ||
+      form.notesHeartEn ||
+      form.notesBaseAr ||
+      form.notesBaseEn;
 
-      const res = await upsertProductAction({
-        id: form.id,
-        categoryId: form.categoryId ? Number(form.categoryId) : null,
-        slug: form.slug.trim().toLowerCase(),
-        nameAr: form.nameAr,
-        nameEn: form.nameEn,
-        subtitleAr: form.subtitleAr || null,
-        subtitleEn: form.subtitleEn || null,
-        descriptionAr: form.descriptionAr,
-        descriptionEn: form.descriptionEn,
-        fragranceNotes: hasNotes
-          ? {
-              top: {
-                ar: splitNotes(form.notesTopAr),
-                en: splitNotes(form.notesTopEn),
-              },
-              heart: {
-                ar: splitNotes(form.notesHeartAr),
-                en: splitNotes(form.notesHeartEn),
-              },
-              base: {
-                ar: splitNotes(form.notesBaseAr),
-                en: splitNotes(form.notesBaseEn),
-              },
-            }
+    const res = await upsertProductAction({
+      id: form.id,
+      categoryId: form.categoryId ? Number(form.categoryId) : null,
+      slug: form.slug.trim().toLowerCase(),
+      nameAr: form.nameAr,
+      nameEn: form.nameEn,
+      subtitleAr: form.subtitleAr || null,
+      subtitleEn: form.subtitleEn || null,
+      descriptionAr: form.descriptionAr,
+      descriptionEn: form.descriptionEn,
+      fragranceNotes: hasNotes
+        ? {
+            top: {
+              ar: splitNotes(form.notesTopAr),
+              en: splitNotes(form.notesTopEn),
+            },
+            heart: {
+              ar: splitNotes(form.notesHeartAr),
+              en: splitNotes(form.notesHeartEn),
+            },
+            base: {
+              ar: splitNotes(form.notesBaseAr),
+              en: splitNotes(form.notesBaseEn),
+            },
+          }
+        : null,
+      isFeatured: form.isFeatured,
+      isActive: form.isActive,
+      images: form.images,
+      variants: form.variants.map((v) => ({
+        id: v.id,
+        sku: v.sku.trim().toUpperCase(),
+        labelAr: v.labelAr,
+        labelEn: v.labelEn,
+        volumeMl: v.volumeMl ? Number(v.volumeMl) : null,
+        priceCents: Math.round(Number(v.priceDollars) * 100),
+        compareAtPriceCents: v.compareAtDollars
+          ? Math.round(Number(v.compareAtDollars) * 100)
           : null,
-        isFeatured: form.isFeatured,
-        isActive: form.isActive,
-        images: form.images,
-        variants: form.variants.map((v) => ({
-          id: v.id,
-          sku: v.sku.trim().toUpperCase(),
-          labelAr: v.labelAr,
-          labelEn: v.labelEn,
-          volumeMl: v.volumeMl ? Number(v.volumeMl) : null,
-          priceCents: Math.round(Number(v.priceDollars) * 100),
-          compareAtPriceCents: v.compareAtDollars
-            ? Math.round(Number(v.compareAtDollars) * 100)
-            : null,
-          stock: Number(v.stock),
-          isDefault: v.isDefault,
-          isActive: true,
-        })),
-      });
-
-      if (!res.ok) {
-        toast.error(res.error ?? "Failed to save product");
-        return;
-      }
-
-      toast.success(
-        isAr ? "تم حفظ العطر وتحديث الكاش بنجاح" : "Product saved and cache updated",
-      );
-      setIsEditorOpen(false);
+        stock: Number(v.stock),
+        isDefault: v.isDefault,
+        isActive: true,
+      })),
     });
-  };
+
+    if (!res.ok) {
+      toast.error(res.error ?? "Failed to save product");
+      return { ok: false };
+    }
+
+    toast.success(
+      isAr ? "تم حفظ العطر وتحديث المتجر فوراً" : "Product saved & storefront updated",
+    );
+    setIsEditorOpen(false);
+    return { ok: true };
+  }, null);
 
   const handleDelete = (product: AdminProduct) => {
     const confirmed = window.confirm(
@@ -354,7 +353,7 @@ export function ProductsManager({
               </Button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form action={saveFormAction} className="space-y-6">
               {/* Basic Info */}
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="space-y-1.5">
@@ -566,56 +565,88 @@ export function ProductsManager({
                   {form.variants.map((v, idx) => (
                     <div
                       key={v.id ?? `new-${idx}`}
-                      className="grid gap-2.5 rounded-xl border border-border bg-white p-3 sm:grid-cols-6"
+                      className="grid gap-3 rounded-xl border border-border bg-white p-4 sm:grid-cols-2 lg:grid-cols-12"
                     >
-                      <Input
-                        required
-                        dir="ltr"
-                        placeholder="SKU (ATH-01)"
-                        value={v.sku}
-                        onChange={(e) => updateVariant(idx, { sku: e.target.value })}
-                      />
-                      <Input
-                        required
-                        placeholder={isAr ? "الوسم (عربي)" : "Label AR"}
-                        value={v.labelAr}
-                        onChange={(e) =>
-                          updateVariant(idx, { labelAr: e.target.value })
-                        }
-                      />
-                      <Input
-                        required
-                        dir="ltr"
-                        placeholder="Label EN (100ml)"
-                        value={v.labelEn}
-                        onChange={(e) =>
-                          updateVariant(idx, { labelEn: e.target.value })
-                        }
-                      />
-                      <Input
-                        required
-                        type="number"
-                        step="0.01"
-                        min="1"
-                        dir="ltr"
-                        placeholder="Price ($)"
-                        value={v.priceDollars}
-                        onChange={(e) =>
-                          updateVariant(idx, { priceDollars: e.target.value })
-                        }
-                      />
-                      <Input
-                        required
-                        type="number"
-                        min="0"
-                        dir="ltr"
-                        placeholder="Stock"
-                        value={v.stock}
-                        onChange={(e) =>
-                          updateVariant(idx, { stock: e.target.value })
-                        }
-                      />
-                      <div className="flex items-center justify-between gap-2">
+                      <div className="space-y-1 lg:col-span-2">
+                        <Label className="text-[11px] text-muted-foreground">
+                          {isAr ? "الرمز (SKU)" : "SKU"}
+                        </Label>
+                        <Input
+                          required
+                          dir="ltr"
+                          placeholder="ATH-01"
+                          value={v.sku}
+                          onChange={(e) =>
+                            updateVariant(idx, { sku: e.target.value })
+                          }
+                        />
+                      </div>
+
+                      <div className="space-y-1 lg:col-span-3">
+                        <Label className="text-[11px] text-muted-foreground">
+                          {isAr ? "اسم الخيار (عربي)" : "Variant Label (AR)"}
+                        </Label>
+                        <Input
+                          required
+                          placeholder={isAr ? "مثال: 100 مل أو صندوق VIP" : "Label AR"}
+                          value={v.labelAr}
+                          onChange={(e) =>
+                            updateVariant(idx, { labelAr: e.target.value })
+                          }
+                        />
+                      </div>
+
+                      <div className="space-y-1 lg:col-span-3">
+                        <Label className="text-[11px] text-muted-foreground">
+                          {isAr ? "اسم الخيار (إنجليزي)" : "Variant Label (EN)"}
+                        </Label>
+                        <Input
+                          required
+                          dir="ltr"
+                          placeholder="e.g. 100ml or VIP Box"
+                          value={v.labelEn}
+                          onChange={(e) =>
+                            updateVariant(idx, { labelEn: e.target.value })
+                          }
+                        />
+                      </div>
+
+                      <div className="space-y-1 lg:col-span-1">
+                        <Label className="text-[11px] text-muted-foreground">
+                          {isAr ? "السعر ($)" : "Price ($)"}
+                        </Label>
+                        <Input
+                          required
+                          type="number"
+                          step="0.01"
+                          min="1"
+                          dir="ltr"
+                          placeholder="145"
+                          value={v.priceDollars}
+                          onChange={(e) =>
+                            updateVariant(idx, { priceDollars: e.target.value })
+                          }
+                        />
+                      </div>
+
+                      <div className="space-y-1 lg:col-span-1">
+                        <Label className="text-[11px] text-muted-foreground">
+                          {isAr ? "المخزون" : "Stock"}
+                        </Label>
+                        <Input
+                          required
+                          type="number"
+                          min="0"
+                          dir="ltr"
+                          placeholder="10"
+                          value={v.stock}
+                          onChange={(e) =>
+                            updateVariant(idx, { stock: e.target.value })
+                          }
+                        />
+                      </div>
+
+                      <div className="flex items-end justify-between gap-2 pb-1.5 lg:col-span-2">
                         <label className="flex cursor-pointer items-center gap-1.5 text-xs">
                           <input
                             type="radio"
@@ -683,8 +714,8 @@ export function ProductsManager({
                   >
                     {isAr ? "إلغاء" : "Cancel"}
                   </Button>
-                  <Button type="submit" disabled={isPending} className="rounded-xl">
-                    {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <Button type="submit" disabled={isSaving} className="rounded-xl">
+                    {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
                     <span>{isAr ? "حفظ العطر" : "Save Product"}</span>
                   </Button>
                 </div>

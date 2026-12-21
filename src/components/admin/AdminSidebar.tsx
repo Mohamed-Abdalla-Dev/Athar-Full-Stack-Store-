@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
 import { useLocale } from "next-intl";
 import {
   FolderTree,
   Globe,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Menu,
   Package,
@@ -14,8 +15,7 @@ import {
   TicketPercent,
   X,
 } from "lucide-react";
-import { toast } from "sonner";
-import { signOut } from "@/lib/auth-client";
+import { logoutAction, type LogoutActionState } from "@/actions/auth";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 
@@ -61,12 +61,17 @@ export function AdminSidebar({ adminName, adminEmail }: AdminSidebarProps) {
     },
   ];
 
-  const handleSignOut = async () => {
-    await signOut();
-    toast.success(isAr ? "تم تسجيل الخروج" : "Signed out");
-    router.push("/login");
-    router.refresh();
-  };
+  const [, logoutFormAction, isLoggingOut] = useActionState(
+    async (): Promise<LogoutActionState> => {
+      const res = await logoutAction();
+      if (res.ok) {
+        // Hard navigation clears Next.js client router cache completely so /admin cannot be revisited from cache
+        window.location.assign(`/${locale}/login`);
+      }
+      return res;
+    },
+    {},
+  );
 
   const handleSwitchLocale = () => {
     router.replace(pathname, { locale: nextLocale });
@@ -132,6 +137,7 @@ export function AdminSidebar({ adminName, adminEmail }: AdminSidebarProps) {
         <div className="flex gap-2">
           <Link
             href="/"
+            prefetch={false}
             className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
           >
             <Store className="h-3.5 w-3.5 text-[#D4A853]" />
@@ -158,14 +164,20 @@ export function AdminSidebar({ adminName, adminEmail }: AdminSidebarProps) {
               </span>
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            aria-label={isAr ? "تسجيل الخروج" : "Sign out"}
-            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-rose-400"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
+          <form action={logoutFormAction}>
+            <button
+              type="submit"
+              disabled={isLoggingOut}
+              aria-label={isAr ? "تسجيل الخروج" : "Sign out"}
+              className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-rose-400 disabled:opacity-50"
+            >
+              {isLoggingOut ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <LogOut className="h-4 w-4" />
+              )}
+            </button>
+          </form>
         </div>
       </div>
     </div>

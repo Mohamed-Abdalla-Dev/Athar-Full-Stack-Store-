@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { useLocale } from "next-intl";
 import { Edit, Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -75,29 +75,27 @@ export function CategoriesManager({
     setOpen(true);
   };
 
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    startTransition(async () => {
-      const res = await upsertCategoryAction({
-        id: form.id,
-        slug: form.slug.trim().toLowerCase(),
-        nameAr: form.nameAr,
-        nameEn: form.nameEn,
-        descriptionAr: form.descriptionAr || null,
-        descriptionEn: form.descriptionEn || null,
-        sortOrder: Number(form.sortOrder) || 0,
-        isActive: form.isActive,
-      });
-
-      if (!res.ok) {
-        toast.error(res.error ?? "Failed to save category");
-        return;
-      }
-
-      toast.success(isAr ? "تم حفظ الفئة بنجاح" : "Category saved");
-      setOpen(false);
+  const [, saveFormAction, isSaving] = useActionState(async () => {
+    const res = await upsertCategoryAction({
+      id: form.id,
+      slug: form.slug.trim().toLowerCase(),
+      nameAr: form.nameAr,
+      nameEn: form.nameEn,
+      descriptionAr: form.descriptionAr || null,
+      descriptionEn: form.descriptionEn || null,
+      sortOrder: Number(form.sortOrder) || 0,
+      isActive: form.isActive,
     });
-  };
+
+    if (!res.ok) {
+      toast.error(res.error ?? "Failed to save category");
+      return { ok: false };
+    }
+
+    toast.success(isAr ? "تم حفظ الفئة بنجاح" : "Category saved");
+    setOpen(false);
+    return { ok: true };
+  }, null);
 
   const handleDelete = (cat: AdminCategory) => {
     if (
@@ -161,7 +159,7 @@ export function CategoriesManager({
               </Button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form action={saveFormAction} className="space-y-4">
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-1.5">
                   <Label>{isAr ? "الاسم (عربي)" : "Arabic Name"}</Label>
@@ -227,8 +225,8 @@ export function CategoriesManager({
                   >
                     {isAr ? "إلغاء" : "Cancel"}
                   </Button>
-                  <Button type="submit" disabled={isPending} className="rounded-xl">
-                    {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <Button type="submit" disabled={isSaving} className="rounded-xl">
+                    {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
                     <span>{isAr ? "حفظ" : "Save"}</span>
                   </Button>
                 </div>

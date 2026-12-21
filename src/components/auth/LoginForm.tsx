@@ -21,15 +21,29 @@ export function LoginForm({ redirectTo = "/admin" }: LoginFormProps) {
   const isAr = locale === "ar";
 
   const [state, formAction, isPending] = useActionState(
-    loginAction,
+    async (
+      prevState: LoginActionState,
+      formData: FormData,
+    ): Promise<LoginActionState> => {
+      const result = await loginAction(prevState, formData);
+      if (result.ok && result.redirectUrl) {
+        // Hard navigation ensures the newly committed HTTP-only session cookie
+        // is sent on the first request and bypasses any stale prefetched router cache.
+        window.location.assign(result.redirectUrl);
+      }
+      return result;
+    },
     initialState,
   );
+
+  const isRedirecting = Boolean(state.ok);
 
   return (
     <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 shadow-sm">
       <div className="mb-8 text-center">
         <Link
           href="/"
+          dir="ltr"
           className="inline-block font-serif text-3xl font-semibold tracking-wider text-foreground"
         >
           ATHAR <span className="text-gold">|</span> أثر
@@ -96,10 +110,10 @@ export function LoginForm({ redirectTo = "/admin" }: LoginFormProps) {
 
         <Button
           type="submit"
-          disabled={isPending}
+          disabled={isPending || isRedirecting}
           className="mt-2 h-11 w-full rounded-xl"
         >
-          {isPending ? (
+          {isPending || isRedirecting ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
               <span>{isAr ? "جاري الدخول..." : "Signing in..."}</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, type FormEvent } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { useLocale } from "next-intl";
 import { Loader2, Plus, Power, Trash2 } from "lucide-react";
 import { toast } from "sonner";
@@ -41,30 +41,28 @@ export function CouponsManager({
   const [minOrder, setMinOrder] = useState("50");
   const [maxUses, setMaxUses] = useState("100");
 
-  const handleCreate = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    startTransition(async () => {
-      const numericValue = Number(value);
-      const res = await createCouponAction({
-        code,
-        type,
-        value:
-          type === "percentage"
-            ? Math.round(numericValue)
-            : Math.round(numericValue * 100),
-        minOrderCents: Math.round((Number(minOrder) || 0) * 100),
-        maxUses: maxUses ? Number(maxUses) : null,
-      });
-
-      if (!res.ok) {
-        toast.error(res.error ?? "Failed to create coupon");
-        return;
-      }
-
-      toast.success(isAr ? "تم إنشاء كوبون الخصم" : "Coupon created");
-      setCode("");
+  const [, createFormAction, isCreating] = useActionState(async () => {
+    const numericValue = Number(value);
+    const res = await createCouponAction({
+      code,
+      type,
+      value:
+        type === "percentage"
+          ? Math.round(numericValue)
+          : Math.round(numericValue * 100),
+      minOrderCents: Math.round((Number(minOrder) || 0) * 100),
+      maxUses: maxUses ? Number(maxUses) : null,
     });
-  };
+
+    if (!res.ok) {
+      toast.error(res.error ?? "Failed to create coupon");
+      return { ok: false };
+    }
+
+    toast.success(isAr ? "تم إنشاء كوبون الخصم" : "Coupon created");
+    setCode("");
+    return { ok: true };
+  }, null);
 
   const handleToggle = (coupon: Coupon) => {
     startTransition(async () => {
@@ -114,7 +112,7 @@ export function CouponsManager({
         </CardHeader>
         <CardContent>
           <form
-            onSubmit={handleCreate}
+            action={createFormAction}
             className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-6"
           >
             <div className="space-y-1.5">
@@ -189,8 +187,8 @@ export function CouponsManager({
               />
             </div>
 
-            <Button type="submit" disabled={isPending} className="h-9 rounded-xl">
-              {isPending ? (
+            <Button type="submit" disabled={isCreating} className="h-9 rounded-xl">
+              {isCreating ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Plus className="h-4 w-4" />
