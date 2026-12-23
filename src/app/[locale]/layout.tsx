@@ -32,13 +32,23 @@ export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  "https://athar-full-stack-store.vercel.app";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "ATHAR | أثر — Luxury Perfumes & Gifts",
     template: "%s | ATHAR",
   },
   description:
     "Crafted luxury fragrances, artisanal oud, and curated gift sets.",
+  openGraph: {
+    type: "website",
+    siteName: "ATHAR | أثر",
+    images: [{ url: "/images/products/royal-oud.jpg" }],
+  },
 };
 
 export default async function LocaleLayout({

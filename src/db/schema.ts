@@ -1,26 +1,3 @@
-/**
- * ATHAR | أثر — Database Schema (Phase 1: Mentor Mode)
- *
- * مهمتك في المرحلة 1: بناء الجداول والعلاقات هنا بيدك!
- *
- * القواعد التي اتفقنا عليها:
- * 1. كل الأسعار والمبالغ تخزّن كـ integer بأصغر وحدة (priceCents).
- * 2. استخدم pgEnum للحالات الثابتة مثل orderStatus و paymentMethod و userRole.
- * 3. جدول orderItems يحفظ Snapshot لاسم العطر والخيار والسعر وقت الشراء.
- *
- * الجداول المطلوبة:
- * 1. categories        (الفئات: عود، عطور شرقية، صناديق هدايا...)
- * 2. products          (العطر: slug، الاسم والوصف بالعربي والإنجليزي، النوتات العطرية)
- * 3. productImages     (صور العطر المخزنة على Cloudflare R2 + الترتيب + المفتاح r2Key للحذف لاحقاً)
- * 4. productVariants   (الخيارات: 50ml / 100ml / Gift Box، السعر، المخزون، SKU)
- * 5. coupons           (أكواد الخصم: النوع percentage/fixed، القيمة، الحد الأقصى، تاريخ الانتهاء)
- * 6. orders            (الطلب: رقم مرجعي orderNumber، بيانات العميل والمدينة، طريقة الدفع، الحالة)
- * 7. orderItems        (تفاصيل الطلب + Snapshot للسعر والاسم)
- *
- * (ملاحظة: جداول Better Auth مثل user / session / account / verification
- *  يمكن توليدها لاحقاً بأمر `npx @better-auth/cli generate` أو إضافتها هنا.)
- */
-
 import { relations } from "drizzle-orm";
 import {
   boolean,

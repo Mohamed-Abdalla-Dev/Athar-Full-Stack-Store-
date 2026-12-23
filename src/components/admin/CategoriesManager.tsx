@@ -6,10 +6,7 @@ import { Edit, Loader2, Plus, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import type { AppLocale } from "@/i18n/routing";
 import type { getAdminCategories } from "@/data/admin";
-import {
-  deleteCategoryAction,
-  upsertCategoryAction,
-} from "@/actions/admin";
+import { deleteCategoryAction, upsertCategoryAction } from "@/actions/admin";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -225,7 +222,11 @@ export function CategoriesManager({
                   >
                     {isAr ? "إلغاء" : "Cancel"}
                   </Button>
-                  <Button type="submit" disabled={isSaving} className="rounded-xl">
+                  <Button
+                    type="submit"
+                    disabled={isSaving}
+                    className="rounded-xl"
+                  >
                     {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
                     <span>{isAr ? "حفظ" : "Save"}</span>
                   </Button>
@@ -245,7 +246,9 @@ export function CategoriesManager({
                 <TableHead>Slug</TableHead>
                 <TableHead>{isAr ? "عدد العطور" : "Products"}</TableHead>
                 <TableHead>{isAr ? "الحالة" : "Status"}</TableHead>
-                <TableHead className="text-end">{isAr ? "إجراءات" : "Actions"}</TableHead>
+                <TableHead className="text-end">
+                  {isAr ? "إجراءات" : "Actions"}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

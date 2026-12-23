@@ -52,7 +52,8 @@ function getBaseSiteUrl(): string {
     return window.location.origin;
   }
   return (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://athar-full-stack-store.vercel.app"
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    "https://athar-full-stack-store.vercel.app"
   ).replace(/\/+$/, "");
 }
 

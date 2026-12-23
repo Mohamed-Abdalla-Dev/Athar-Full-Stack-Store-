@@ -49,9 +49,7 @@ export default async function TrackOrderPage({
         </div>
 
         <Suspense
-          fallback={
-            <Skeleton className="mx-auto h-64 max-w-2xl rounded-3xl" />
-          }
+          fallback={<Skeleton className="mx-auto h-64 max-w-2xl rounded-3xl" />}
         >
           <TrackOrderContent searchParams={searchParams} />
         </Suspense>

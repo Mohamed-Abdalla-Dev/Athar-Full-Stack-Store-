@@ -6,13 +6,38 @@ export interface ShippingCityOption {
 }
 
 export const SHIPPING_CITIES: ShippingCityOption[] = [
-  { value: "Benghazi", labelAr: "بنغازي", labelEn: "Benghazi", shippingCents: 500 },
-  { value: "Tripoli", labelAr: "طرابلس", labelEn: "Tripoli", shippingCents: 1000 },
-  { value: "Misrata", labelAr: "مصراتة", labelEn: "Misrata", shippingCents: 1000 },
-  { value: "Al-Bayda", labelAr: "البيضاء", labelEn: "Al-Bayda", shippingCents: 700 },
+  {
+    value: "Benghazi",
+    labelAr: "بنغازي",
+    labelEn: "Benghazi",
+    shippingCents: 500,
+  },
+  {
+    value: "Tripoli",
+    labelAr: "طرابلس",
+    labelEn: "Tripoli",
+    shippingCents: 1000,
+  },
+  {
+    value: "Misrata",
+    labelAr: "مصراتة",
+    labelEn: "Misrata",
+    shippingCents: 1000,
+  },
+  {
+    value: "Al-Bayda",
+    labelAr: "البيضاء",
+    labelEn: "Al-Bayda",
+    shippingCents: 700,
+  },
   { value: "Tobruk", labelAr: "طبرق", labelEn: "Tobruk", shippingCents: 900 },
   { value: "Derna", labelAr: "درنة", labelEn: "Derna", shippingCents: 800 },
-  { value: "Other", labelAr: "مدينة أخرى", labelEn: "Other City", shippingCents: 1200 },
+  {
+    value: "Other",
+    labelAr: "مدينة أخرى",
+    labelEn: "Other City",
+    shippingCents: 1200,
+  },
 ];
 
 // Orders above $250 get complimentary free shipping!
@@ -53,10 +78,7 @@ export function computeDiscountCents(params: {
       ? Math.round((params.subtotalCents * params.value) / 100)
       : params.value;
 
-  if (
-    params.maxDiscountCents !== null &&
-    discount > params.maxDiscountCents
-  ) {
+  if (params.maxDiscountCents !== null && discount > params.maxDiscountCents) {
     discount = params.maxDiscountCents;
   }
 

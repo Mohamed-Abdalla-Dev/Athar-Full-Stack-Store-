@@ -51,7 +51,9 @@ export async function loginAction(
   }
 
   const target =
-    parsed.data.redirectTo && parsed.data.redirectTo.startsWith("/")
+    parsed.data.redirectTo &&
+    parsed.data.redirectTo.startsWith("/") &&
+    !parsed.data.redirectTo.startsWith("//")
       ? parsed.data.redirectTo
       : "/admin";
 

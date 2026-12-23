@@ -114,7 +114,9 @@ export default async function HomePage({
               <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.25em] text-gold">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 <span>
-                  {isAr ? "دار أثر للعطور الفاخرة" : "MAISON ATHAR • COLLECTION PRIVÉE"}
+                  {isAr
+                    ? "دار أثر للعطور الفاخرة"
+                    : "MAISON ATHAR • COLLECTION PRIVÉE"}
                 </span>
               </p>
 
@@ -132,7 +134,10 @@ export default async function HomePage({
 
               <div className="flex flex-wrap items-center gap-3.5 pt-2">
                 <Link href="/shop">
-                  <Button size="lg" className="h-12 rounded-full px-8 text-sm font-semibold">
+                  <Button
+                    size="lg"
+                    className="h-12 rounded-full px-8 text-sm font-semibold"
+                  >
                     {isAr ? "استكشف المجموعة" : "Explore Collection"}
                   </Button>
                 </Link>
@@ -153,7 +158,11 @@ export default async function HomePage({
                 <div className="relative aspect-[4/3.6] w-full overflow-hidden rounded-2xl bg-[#F5F3EF]">
                   <Image
                     src="/images/products/royal-oud.jpg"
-                    alt={isAr ? "عطر العود الملكي من أثر" : "ATHAR Royal Oud Extrait"}
+                    alt={
+                      isAr
+                        ? "عطر العود الملكي من أثر"
+                        : "ATHAR Royal Oud Extrait"
+                    }
                     fill
                     priority
                     sizes="(max-width: 1024px) 100vw, 560px"

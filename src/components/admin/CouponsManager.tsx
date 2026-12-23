@@ -76,7 +76,11 @@ export function CouponsManager({
   };
 
   const handleDelete = (coupon: Coupon) => {
-    if (!window.confirm(isAr ? `حذف كوبون ${coupon.code}؟` : `Delete ${coupon.code}?`)) {
+    if (
+      !window.confirm(
+        isAr ? `حذف كوبون ${coupon.code}؟` : `Delete ${coupon.code}?`,
+      )
+    ) {
       return;
     }
 
@@ -187,7 +191,11 @@ export function CouponsManager({
               />
             </div>
 
-            <Button type="submit" disabled={isCreating} className="h-9 rounded-xl">
+            <Button
+              type="submit"
+              disabled={isCreating}
+              className="h-9 rounded-xl"
+            >
               {isCreating ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
@@ -210,7 +218,9 @@ export function CouponsManager({
                 <TableHead>{isAr ? "الحد الأدنى" : "Min Order"}</TableHead>
                 <TableHead>{isAr ? "الاستخدام" : "Usage"}</TableHead>
                 <TableHead>{isAr ? "الحالة" : "Status"}</TableHead>
-                <TableHead className="text-end">{isAr ? "إجراءات" : "Actions"}</TableHead>
+                <TableHead className="text-end">
+                  {isAr ? "إجراءات" : "Actions"}
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

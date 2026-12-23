@@ -38,6 +38,16 @@ const STATUS_BADGE: Record<string, string> = {
   refunded: "bg-slate-100 text-slate-700 border-slate-200",
 };
 
+const STATUS_LABELS: Record<string, { ar: string; en: string }> = {
+  pending: { ar: "قيد الانتظار", en: "Pending" },
+  confirmed: { ar: "مؤكد", en: "Confirmed" },
+  processing: { ar: "قيد التجهيز", en: "Processing" },
+  shipped: { ar: "تم الشحن", en: "Shipped" },
+  delivered: { ar: "تم التسليم", en: "Delivered" },
+  cancelled: { ar: "ملغي", en: "Cancelled" },
+  refunded: { ar: "مسترد", en: "Refunded" },
+};
+
 async function OverviewContent({ locale }: { locale: AppLocale }) {
   const stats = await getAdminOverviewStats();
   const isAr = locale === "ar";
@@ -76,7 +86,10 @@ async function OverviewContent({ locale }: { locale: AppLocale }) {
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <Card key={kpi.label} className="rounded-2xl border-slate-200 bg-white">
+            <Card
+              key={kpi.label}
+              className="rounded-2xl border-slate-200 bg-white"
+            >
               <CardContent className="flex items-center justify-between p-5">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">
@@ -102,7 +115,9 @@ async function OverviewContent({ locale }: { locale: AppLocale }) {
         <Card className="rounded-2xl border-slate-200 bg-white">
           <CardHeader className="pb-2">
             <CardTitle className="text-base font-semibold">
-              {isAr ? "الإيرادات الشهرية (آخر 6 أشهر)" : "Monthly Revenue (Last 6 Months)"}
+              {isAr
+                ? "الإيرادات الشهرية (آخر 6 أشهر)"
+                : "Monthly Revenue (Last 6 Months)"}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -125,7 +140,9 @@ async function OverviewContent({ locale }: { locale: AppLocale }) {
           <CardContent className="space-y-3">
             {stats.lowStockVariants.length === 0 ? (
               <p className="py-8 text-center text-sm text-muted-foreground">
-                {isAr ? "جميع الخيارات متوفرة بمخزون كافٍ" : "All variants are well stocked"}
+                {isAr
+                  ? "جميع الخيارات متوفرة بمخزون كافٍ"
+                  : "All variants are well stocked"}
               </p>
             ) : (
               stats.lowStockVariants.map((variant) => {
@@ -149,7 +166,9 @@ async function OverviewContent({ locale }: { locale: AppLocale }) {
                       </div>
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-foreground">
-                          {isAr ? variant.product.nameAr : variant.product.nameEn}
+                          {isAr
+                            ? variant.product.nameAr
+                            : variant.product.nameEn}
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {isAr ? variant.labelAr : variant.labelEn}
@@ -160,7 +179,9 @@ async function OverviewContent({ locale }: { locale: AppLocale }) {
                       variant="outline"
                       className="shrink-0 border-amber-300 bg-amber-50 text-amber-800"
                     >
-                      {isAr ? `متبقي ${variant.stock}` : `${variant.stock} left`}
+                      {isAr
+                        ? `متبقي ${variant.stock}`
+                        : `${variant.stock} left`}
                     </Badge>
                   </div>
                 );
@@ -231,7 +252,8 @@ async function OverviewContent({ locale }: { locale: AppLocale }) {
                           variant="outline"
                           className={STATUS_BADGE[order.status] ?? ""}
                         >
-                          {order.status}
+                          {STATUS_LABELS[order.status]?.[locale] ??
+                            order.status}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-end font-semibold">

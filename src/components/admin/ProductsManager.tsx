@@ -3,14 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import Image from "next/image";
 import { useLocale } from "next-intl";
-import {
-  Edit,
-  Loader2,
-  Plus,
-  Sparkles,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Edit, Loader2, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import type { AppLocale } from "@/i18n/routing";
 import type { getAdminCategories, getAdminProducts } from "@/data/admin";
@@ -206,13 +199,12 @@ export function ProductsManager({
     });
   };
 
-  const updateVariant = (
-    idx: number,
-    patch: Partial<VariantDraft>,
-  ) => {
+  const updateVariant = (idx: number, patch: Partial<VariantDraft>) => {
     setForm((prev) => ({
       ...prev,
-      variants: prev.variants.map((v, i) => (i === idx ? { ...v, ...patch } : v)),
+      variants: prev.variants.map((v, i) =>
+        i === idx ? { ...v, ...patch } : v,
+      ),
     }));
   };
 
@@ -285,7 +277,9 @@ export function ProductsManager({
     }
 
     toast.success(
-      isAr ? "تم حفظ العطر وتحديث المتجر فوراً" : "Product saved & storefront updated",
+      isAr
+        ? "تم حفظ العطر وتحديث المتجر فوراً"
+        : "Product saved & storefront updated",
     );
     setIsEditorOpen(false);
     return { ok: true };
@@ -413,7 +407,9 @@ export function ProductsManager({
                     }
                     className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm outline-none focus:border-ring"
                   >
-                    <option value="">{isAr ? "بدون فئة" : "Uncategorized"}</option>
+                    <option value="">
+                      {isAr ? "بدون فئة" : "Uncategorized"}
+                    </option>
                     {categories.map((cat) => (
                       <option key={cat.id} value={cat.id}>
                         {isAr ? cat.nameAr : cat.nameEn}
@@ -423,7 +419,9 @@ export function ProductsManager({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>{isAr ? "وصف مختصر (عربي)" : "Subtitle (Arabic)"}</Label>
+                  <Label>
+                    {isAr ? "وصف مختصر (عربي)" : "Subtitle (Arabic)"}
+                  </Label>
                   <Input
                     value={form.subtitleAr}
                     onChange={(e) =>
@@ -434,7 +432,9 @@ export function ProductsManager({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>{isAr ? "وصف مختصر (إنجليزي)" : "Subtitle (English)"}</Label>
+                  <Label>
+                    {isAr ? "وصف مختصر (إنجليزي)" : "Subtitle (English)"}
+                  </Label>
                   <Input
                     dir="ltr"
                     value={form.subtitleEn}
@@ -449,7 +449,9 @@ export function ProductsManager({
               {/* Descriptions */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label>{isAr ? "الوصف الكامل (عربي)" : "Description (Arabic)"}</Label>
+                  <Label>
+                    {isAr ? "الوصف الكامل (عربي)" : "Description (Arabic)"}
+                  </Label>
                   <textarea
                     required
                     rows={3}
@@ -461,7 +463,9 @@ export function ProductsManager({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{isAr ? "الوصف الكامل (إنجليزي)" : "Description (English)"}</Label>
+                  <Label>
+                    {isAr ? "الوصف الكامل (إنجليزي)" : "Description (English)"}
+                  </Label>
                   <textarea
                     required
                     dir="ltr"
@@ -484,21 +488,27 @@ export function ProductsManager({
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <Input
-                    placeholder={isAr ? "القمة (عربي): زعفران، برغموت" : "Top (AR)"}
+                    placeholder={
+                      isAr ? "القمة (عربي): زعفران، برغموت" : "Top (AR)"
+                    }
                     value={form.notesTopAr}
                     onChange={(e) =>
                       setForm((p) => ({ ...p, notesTopAr: e.target.value }))
                     }
                   />
                   <Input
-                    placeholder={isAr ? "القلب (عربي): عود كمبودي، ورد" : "Heart (AR)"}
+                    placeholder={
+                      isAr ? "القلب (عربي): عود كمبودي، ورد" : "Heart (AR)"
+                    }
                     value={form.notesHeartAr}
                     onChange={(e) =>
                       setForm((p) => ({ ...p, notesHeartAr: e.target.value }))
                     }
                   />
                   <Input
-                    placeholder={isAr ? "القاعدة (عربي): عنبر، صندل" : "Base (AR)"}
+                    placeholder={
+                      isAr ? "القاعدة (عربي): عنبر، صندل" : "Base (AR)"
+                    }
                     value={form.notesBaseAr}
                     onChange={(e) =>
                       setForm((p) => ({ ...p, notesBaseAr: e.target.value }))
@@ -533,7 +543,11 @@ export function ProductsManager({
 
               {/* Vercel Blob Image Uploader */}
               <div className="space-y-2">
-                <Label>{isAr ? "صور المنتج (Vercel Blob)" : "Product Images (Vercel Blob)"}</Label>
+                <Label>
+                  {isAr
+                    ? "صور المنتج (Vercel Blob)"
+                    : "Product Images (Vercel Blob)"}
+                </Label>
                 <ImageUploader
                   value={form.images}
                   onChange={(images) => setForm((p) => ({ ...p, images }))}
@@ -588,7 +602,9 @@ export function ProductsManager({
                         </Label>
                         <Input
                           required
-                          placeholder={isAr ? "مثال: 100 مل أو صندوق VIP" : "Label AR"}
+                          placeholder={
+                            isAr ? "مثال: 100 مل أو صندوق VIP" : "Label AR"
+                          }
                           value={v.labelAr}
                           onChange={(e) =>
                             updateVariant(idx, { labelAr: e.target.value })
@@ -691,7 +707,9 @@ export function ProductsManager({
                         setForm((p) => ({ ...p, isFeatured: e.target.checked }))
                       }
                     />
-                    <span>{isAr ? "عرض في الرئيسية (مميز)" : "Featured on Homepage"}</span>
+                    <span>
+                      {isAr ? "عرض في الرئيسية (مميز)" : "Featured on Homepage"}
+                    </span>
                   </label>
 
                   <label className="flex cursor-pointer items-center gap-2 text-sm">
@@ -702,7 +720,9 @@ export function ProductsManager({
                         setForm((p) => ({ ...p, isActive: e.target.checked }))
                       }
                     />
-                    <span>{isAr ? "نشط ومتاح للبيع" : "Active in Storefront"}</span>
+                    <span>
+                      {isAr ? "نشط ومتاح للبيع" : "Active in Storefront"}
+                    </span>
                   </label>
                 </div>
 
@@ -714,7 +734,11 @@ export function ProductsManager({
                   >
                     {isAr ? "إلغاء" : "Cancel"}
                   </Button>
-                  <Button type="submit" disabled={isSaving} className="rounded-xl">
+                  <Button
+                    type="submit"
+                    disabled={isSaving}
+                    className="rounded-xl"
+                  >
                     {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
                     <span>{isAr ? "حفظ العطر" : "Save Product"}</span>
                   </Button>
@@ -734,10 +758,14 @@ export function ProductsManager({
                 <TableRow>
                   <TableHead>{isAr ? "العطر" : "Fragrance"}</TableHead>
                   <TableHead>{isAr ? "الفئة" : "Category"}</TableHead>
-                  <TableHead>{isAr ? "السعر (من)" : "Starting Price"}</TableHead>
+                  <TableHead>
+                    {isAr ? "السعر (من)" : "Starting Price"}
+                  </TableHead>
                   <TableHead>{isAr ? "المخزون" : "Stock"}</TableHead>
                   <TableHead>{isAr ? "الحالة" : "Status"}</TableHead>
-                  <TableHead className="text-end">{isAr ? "إجراءات" : "Actions"}</TableHead>
+                  <TableHead className="text-end">
+                    {isAr ? "إجراءات" : "Actions"}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -799,7 +827,9 @@ export function ProductsManager({
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <Badge variant={product.isActive ? "default" : "secondary"}>
+                          <Badge
+                            variant={product.isActive ? "default" : "secondary"}
+                          >
                             {product.isActive
                               ? isAr
                                 ? "نشط"

@@ -13,6 +13,8 @@ export interface CouponValidationResult {
     code: string;
     type: "percentage" | "fixed";
     value: number;
+    minOrderCents: number;
+    maxDiscountCents: number | null;
     discountCents: number;
   };
 }
@@ -94,6 +96,8 @@ export async function validateCouponAction(
       code: coupon.code,
       type: coupon.type,
       value: coupon.value,
+      minOrderCents: coupon.minOrderCents,
+      maxDiscountCents: coupon.maxDiscountCents,
       discountCents,
     },
   };

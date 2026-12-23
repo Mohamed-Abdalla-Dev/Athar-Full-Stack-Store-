@@ -100,7 +100,11 @@ export function ProductDetailInteractive({
               >
                 <Image
                   src={img.url}
-                  alt={isAr ? img.altAr || product.nameAr : img.altEn || product.nameEn}
+                  alt={
+                    isAr
+                      ? img.altAr || product.nameAr
+                      : img.altEn || product.nameEn
+                  }
                   fill
                   sizes="120px"
                   className="object-cover"
@@ -168,7 +172,9 @@ export function ProductDetailInteractive({
                   <strong className="text-gold">
                     {isAr ? "القلب: " : "Heart: "}
                   </strong>
-                  {product.fragranceNotes.heart[locale].join(isAr ? "، " : ", ")}
+                  {product.fragranceNotes.heart[locale].join(
+                    isAr ? "، " : ", ",
+                  )}
                 </span>
               )}
               {product.fragranceNotes.base[locale].length > 0 && (
@@ -256,9 +262,7 @@ export function ProductDetailInteractive({
                 isOutOfStock || quantity >= (selectedVariant?.stock ?? 1)
               }
               onClick={() =>
-                setQuantity((q) =>
-                  Math.min(selectedVariant?.stock ?? 1, q + 1),
-                )
+                setQuantity((q) => Math.min(selectedVariant?.stock ?? 1, q + 1))
               }
               aria-label="Increase quantity"
               className="flex h-8 w-8 cursor-pointer items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-40"

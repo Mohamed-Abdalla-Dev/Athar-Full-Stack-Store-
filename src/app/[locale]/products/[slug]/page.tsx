@@ -58,7 +58,8 @@ async function ProductContent({
     "@context": "https://schema.org",
     "@type": "Product",
     name: locale === "ar" ? product.nameAr : product.nameEn,
-    description: locale === "ar" ? product.descriptionAr : product.descriptionEn,
+    description:
+      locale === "ar" ? product.descriptionAr : product.descriptionEn,
     image: product.images.map((i) => i.url),
     brand: {
       "@type": "Brand",
@@ -69,10 +70,9 @@ async function ProductContent({
           "@type": "Offer",
           priceCurrency: "USD",
           price: (lowestVariant.priceCents / 100).toFixed(2),
-          availability:
-            lowestVariant.stock > 0
-              ? "https://schema.org/InStock"
-              : "https://schema.org/OutOfStock",
+          availability: product.variants.some((v) => v.stock > 0)
+            ? "https://schema.org/InStock"
+            : "https://schema.org/OutOfStock",
         }
       : undefined,
   };

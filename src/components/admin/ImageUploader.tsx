@@ -191,7 +191,9 @@ export function ImageUploader({
             <div
               key={img.url}
               className={`group relative overflow-hidden rounded-xl border bg-muted ${
-                img.isPrimary ? "border-gold ring-2 ring-gold/30" : "border-border"
+                img.isPrimary
+                  ? "border-gold ring-2 ring-gold/30"
+                  : "border-border"
               }`}
             >
               <div className="relative aspect-square w-full">

@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { computeDiscountCents } from "@/lib/pricing";
 
 export interface CartItem {
   productId: number;
@@ -29,12 +30,15 @@ export interface AppliedCoupon {
   code: string;
   type: "percentage" | "fixed";
   value: number;
+  minOrderCents?: number;
+  maxDiscountCents?: number | null;
   discountCents: number;
 }
 
 interface CartContextValue {
   items: CartItem[];
   coupon: AppliedCoupon | null;
+  couponBelowMinOrder: boolean;
   isOpen: boolean;
   itemCount: number;
   subtotalCents: number;
@@ -155,14 +159,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [items],
   );
 
-  const discountCents = useMemo(() => {
-    if (!coupon || subtotalCents === 0) return 0;
-    const computed =
-      coupon.type === "percentage"
-        ? Math.round((subtotalCents * coupon.value) / 100)
-        : coupon.value;
-    return Math.min(computed, subtotalCents);
+  const couponBelowMinOrder = useMemo(() => {
+    if (!coupon || subtotalCents === 0) return false;
+    return subtotalCents < (coupon.minOrderCents ?? 0);
   }, [coupon, subtotalCents]);
+
+  const discountCents = useMemo(() => {
+    if (!coupon || subtotalCents === 0 || couponBelowMinOrder) return 0;
+    return computeDiscountCents({
+      type: coupon.type,
+      value: coupon.value,
+      subtotalCents,
+      maxDiscountCents: coupon.maxDiscountCents ?? null,
+    });
+  }, [coupon, subtotalCents, couponBelowMinOrder]);
 
   const totalCents = Math.max(0, subtotalCents - discountCents);
 
@@ -176,6 +186,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       value={{
         items,
         coupon,
+        couponBelowMinOrder,
         isOpen,
         itemCount,
         subtotalCents,

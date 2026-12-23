@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { useLocale } from "next-intl";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
@@ -46,11 +46,11 @@ export function ShopFilters({
     router.push(qs ? `/shop?${qs}` : "/shop");
   };
 
-  const handleSearch = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const searchAction = (formData: FormData) => {
+    const q = String(formData.get("q") ?? searchValue);
     pushFilters({
       category: activeCategory,
-      q: searchValue,
+      q,
       sort: activeSort,
       inStock: inStockOnly,
     });
@@ -64,11 +64,12 @@ export function ShopFilters({
     <div className="space-y-5 rounded-2xl border border-border bg-white p-5">
       {/* Search + Sort Row */}
       <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-        <form onSubmit={handleSearch} className="relative flex flex-1 gap-2">
+        <form action={searchAction} className="relative flex flex-1 gap-2">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-1/2 start-3.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               type="search"
+              name="q"
               value={searchValue}
               onChange={(e) => setSearchValue(e.target.value)}
               placeholder={
@@ -119,9 +120,7 @@ export function ShopFilters({
               <option value="featured">
                 {isAr ? "المميزة أولاً" : "Featured"}
               </option>
-              <option value="newest">
-                {isAr ? "الأحدث" : "Newest"}
-              </option>
+              <option value="newest">{isAr ? "الأحدث" : "Newest"}</option>
               <option value="price-asc">
                 {isAr ? "السعر: من الأقل للأعلى" : "Price: Low to High"}
               </option>

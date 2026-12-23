@@ -144,7 +144,8 @@ export function TrackOrderClient({
                 {order.orderNumber}
               </p>
               <p className="text-xs text-muted-foreground">
-                {order.customerName} • {getCityLabel(order.shippingCity, locale)}
+                {order.customerName} •{" "}
+                {getCityLabel(order.shippingCity, locale)}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -158,15 +159,25 @@ export function TrackOrderClient({
                     : "Bank Transfer"}
               </Badge>
               <Badge
-                variant={order.paymentStatus === "paid" ? "default" : "secondary"}
+                variant={
+                  order.paymentStatus === "paid" ? "default" : "secondary"
+                }
               >
                 {order.paymentStatus === "paid"
                   ? isAr
                     ? "مدفوع"
                     : "Paid"
-                  : isAr
-                    ? "بانتظار الدفع"
-                    : "Pending Payment"}
+                  : order.paymentStatus === "refunded"
+                    ? isAr
+                      ? "مسترد"
+                      : "Refunded"
+                    : order.paymentStatus === "failed"
+                      ? isAr
+                        ? "فشل الدفع"
+                        : "Payment Failed"
+                      : isAr
+                        ? "بانتظار الدفع"
+                        : "Pending Payment"}
               </Badge>
             </div>
           </div>

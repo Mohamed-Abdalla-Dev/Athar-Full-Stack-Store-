@@ -3,7 +3,8 @@ import { routing } from "@/i18n/routing";
 import { getShopProducts } from "@/data/catalog";
 
 const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://athar-full-stack-store.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  "https://athar-full-stack-store.vercel.app";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticPaths = ["", "/shop", "/track-order"];

@@ -66,7 +66,8 @@ export function ProductCard({
                 {formatPrice(lowestVariant.priceCents, locale)}
               </span>
               {lowestVariant.compareAtPriceCents &&
-                lowestVariant.compareAtPriceCents > lowestVariant.priceCents && (
+                lowestVariant.compareAtPriceCents >
+                  lowestVariant.priceCents && (
                   <span className="ms-1.5 text-xs text-muted-foreground line-through">
                     {formatPrice(lowestVariant.compareAtPriceCents, locale)}
                   </span>

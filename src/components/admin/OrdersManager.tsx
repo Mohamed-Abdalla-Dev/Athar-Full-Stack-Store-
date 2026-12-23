@@ -28,6 +28,7 @@ import {
 
 type AdminOrder = Awaited<ReturnType<typeof getAdminOrders>>[number];
 type OrderStatus = AdminOrder["status"];
+type PaymentStatus = AdminOrder["paymentStatus"];
 
 const STATUS_OPTIONS: OrderStatus[] = [
   "pending",
@@ -49,6 +50,16 @@ const STATUS_LABELS: Record<OrderStatus, { ar: string; en: string }> = {
   refunded: { ar: "مسترد", en: "Refunded" },
 };
 
+const PAYMENT_STATUS_META: Record<
+  PaymentStatus,
+  { ar: string; en: string; className: string }
+> = {
+  paid: { ar: "مدفوع", en: "Paid", className: "text-emerald-700" },
+  unpaid: { ar: "بانتظار الدفع", en: "Unpaid", className: "text-amber-700" },
+  refunded: { ar: "مسترد", en: "Refunded", className: "text-slate-600" },
+  failed: { ar: "فشل الدفع", en: "Failed", className: "text-rose-700" },
+};
+
 export function OrdersManager({
   initialOrders,
 }: {
@@ -58,7 +69,13 @@ export function OrdersManager({
   const isAr = locale === "ar";
   const [isPending, startTransition] = useTransition();
   const [filter, setFilter] = useState<string>("all");
-  const [selectedOrder, setSelectedOrder] = useState<AdminOrder | null>(null);
+  const [selectedOrderId, setSelectedOrderId] = useState<number | null>(null);
+
+  // Derive live order from fresh server props so modal updates immediately after actions
+  const selectedOrder =
+    selectedOrderId !== null
+      ? (initialOrders.find((o) => o.id === selectedOrderId) ?? null)
+      : null;
 
   const visibleOrders =
     filter === "all"
@@ -88,7 +105,7 @@ export function OrdersManager({
           ? "تم تأكيد استلام التحويل البنكي واعتماد الطلب!"
           : "Bank transfer verified and order confirmed!",
       );
-      setSelectedOrder(null);
+      setSelectedOrderId(null);
     });
   };
 
@@ -116,7 +133,9 @@ export function OrdersManager({
               : "border border-border bg-white text-muted-foreground hover:text-foreground"
           }`}
         >
-          {isAr ? `الكل (${initialOrders.length})` : `All (${initialOrders.length})`}
+          {isAr
+            ? `الكل (${initialOrders.length})`
+            : `All (${initialOrders.length})`}
         </button>
         {STATUS_OPTIONS.map((st) => {
           const count = initialOrders.filter((o) => o.status === st).length;
@@ -142,19 +161,27 @@ export function OrdersManager({
         <CardContent className="p-0">
           {visibleOrders.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted-foreground">
-              {isAr ? "لا توجد طلبات في هذه الحالة." : "No orders in this status."}
+              {isAr
+                ? "لا توجد طلبات في هذه الحالة."
+                : "No orders in this status."}
             </p>
           ) : (
             <div className="overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{isAr ? "الرقم المرجعي" : "Order Ref"}</TableHead>
-                    <TableHead>{isAr ? "العميل والمدينة" : "Customer & City"}</TableHead>
+                    <TableHead>
+                      {isAr ? "الرقم المرجعي" : "Order Ref"}
+                    </TableHead>
+                    <TableHead>
+                      {isAr ? "العميل والمدينة" : "Customer & City"}
+                    </TableHead>
                     <TableHead>{isAr ? "الدفع" : "Payment"}</TableHead>
                     <TableHead>{isAr ? "الحالة" : "Status"}</TableHead>
                     <TableHead>{isAr ? "الإجمالي" : "Total"}</TableHead>
-                    <TableHead className="text-end">{isAr ? "التفاصيل" : "Details"}</TableHead>
+                    <TableHead className="text-end">
+                      {isAr ? "التفاصيل" : "Details"}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -176,7 +203,10 @@ export function OrdersManager({
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col gap-1">
-                          <Badge variant="outline" className="w-fit text-[11px]">
+                          <Badge
+                            variant="outline"
+                            className="w-fit text-[11px]"
+                          >
                             {order.paymentMethod === "cod"
                               ? isAr
                                 ? "عند الاستلام"
@@ -187,18 +217,10 @@ export function OrdersManager({
                           </Badge>
                           <span
                             className={`text-[11px] font-medium ${
-                              order.paymentStatus === "paid"
-                                ? "text-emerald-700"
-                                : "text-amber-700"
+                              PAYMENT_STATUS_META[order.paymentStatus].className
                             }`}
                           >
-                            {order.paymentStatus === "paid"
-                              ? isAr
-                                ? "مدفوع"
-                                : "Paid"
-                              : isAr
-                                ? "بانتظار الدفع"
-                                : "Unpaid"}
+                            {PAYMENT_STATUS_META[order.paymentStatus][locale]}
                           </span>
                         </div>
                       </TableCell>
@@ -248,7 +270,7 @@ export function OrdersManager({
                             type="button"
                             variant="outline"
                             size="sm"
-                            onClick={() => setSelectedOrder(order)}
+                            onClick={() => setSelectedOrderId(order.id)}
                           >
                             <Eye className="h-3.5 w-3.5" />
                             <span>{isAr ? "عرض" : "View"}</span>
@@ -296,7 +318,7 @@ export function OrdersManager({
                   type="button"
                   variant="ghost"
                   size="icon-sm"
-                  onClick={() => setSelectedOrder(null)}
+                  onClick={() => setSelectedOrderId(null)}
                 >
                   <X className="h-4 w-4" />
                 </Button>
@@ -376,23 +398,29 @@ export function OrdersManager({
                     <div className="flex items-center gap-2 text-sm font-semibold text-amber-900">
                       <ReceiptText className="h-4 w-4" />
                       <span>
-                        {isAr ? "إيصال التحويل البنكي" : "Bank Transfer Receipt"}
+                        {isAr
+                          ? "إيصال التحويل البنكي"
+                          : "Bank Transfer Receipt"}
                       </span>
                     </div>
-                    {selectedOrder.paymentStatus !== "paid" && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        disabled={isPending}
-                        onClick={() => handleApproveBankPayment(selectedOrder.id)}
-                        className="rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                        <span>
-                          {isAr ? "تأكيد استلام الدفع" : "Approve Payment"}
-                        </span>
-                      </Button>
-                    )}
+                    {selectedOrder.paymentStatus !== "paid" &&
+                      selectedOrder.status !== "cancelled" &&
+                      selectedOrder.status !== "refunded" && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={isPending}
+                          onClick={() =>
+                            handleApproveBankPayment(selectedOrder.id)
+                          }
+                          className="rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                        >
+                          <CheckCircle2 className="h-4 w-4" />
+                          <span>
+                            {isAr ? "تأكيد استلام الدفع" : "Approve Payment"}
+                          </span>
+                        </Button>
+                      )}
                   </div>
 
                   {selectedOrder.paymentReceiptUrl ? (
@@ -425,7 +453,9 @@ export function OrdersManager({
               <div className="space-y-1.5 border-t border-border pt-4 text-sm">
                 <div className="flex justify-between text-muted-foreground">
                   <span>{isAr ? "المجموع الفرعي" : "Subtotal"}</span>
-                  <span>{formatPrice(selectedOrder.subtotalCents, locale)}</span>
+                  <span>
+                    {formatPrice(selectedOrder.subtotalCents, locale)}
+                  </span>
                 </div>
                 {selectedOrder.discountCents > 0 && (
                   <div className="flex justify-between text-emerald-700">
@@ -435,12 +465,16 @@ export function OrdersManager({
                         ? `(${selectedOrder.couponCodeSnapshot})`
                         : ""}
                     </span>
-                    <span>-{formatPrice(selectedOrder.discountCents, locale)}</span>
+                    <span>
+                      -{formatPrice(selectedOrder.discountCents, locale)}
+                    </span>
                   </div>
                 )}
                 <div className="flex justify-between text-muted-foreground">
                   <span>{isAr ? "الشحن" : "Shipping"}</span>
-                  <span>{formatPrice(selectedOrder.shippingCents, locale)}</span>
+                  <span>
+                    {formatPrice(selectedOrder.shippingCents, locale)}
+                  </span>
                 </div>
                 <div className="flex justify-between pt-2 text-base font-bold text-foreground">
                   <span>{isAr ? "الإجمالي النهائي" : "Total"}</span>

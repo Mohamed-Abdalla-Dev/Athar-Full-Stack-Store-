@@ -38,6 +38,7 @@ export function CartDrawer() {
   const {
     items,
     coupon,
+    couponBelowMinOrder,
     isOpen,
     itemCount,
     subtotalCents,
@@ -50,7 +51,10 @@ export function CartDrawer() {
   } = useCart();
 
   const [, couponFormAction, isCheckingCoupon] = useActionState(
-    async (_prev: CouponFormState, formData: FormData): Promise<CouponFormState> => {
+    async (
+      _prev: CouponFormState,
+      formData: FormData,
+    ): Promise<CouponFormState> => {
       const code = String(formData.get("couponCode") ?? "");
       const res = await validateCouponAction(code, subtotalCents, locale);
 
@@ -63,6 +67,8 @@ export function CartDrawer() {
         code: res.coupon.code,
         type: res.coupon.type,
         value: res.coupon.value,
+        minOrderCents: res.coupon.minOrderCents,
+        maxDiscountCents: res.coupon.maxDiscountCents,
         discountCents: res.coupon.discountCents,
       });
       toast.success(
@@ -152,7 +158,9 @@ export function CartDrawer() {
                           onClick={() =>
                             updateQuantity(item.variantId, item.quantity - 1)
                           }
-                          aria-label={isAr ? "تقليل الكمية" : "Decrease quantity"}
+                          aria-label={
+                            isAr ? "تقليل الكمية" : "Decrease quantity"
+                          }
                           className="flex h-7 w-7 cursor-pointer items-center justify-center text-muted-foreground transition hover:text-foreground"
                         >
                           <Minus className="h-3.5 w-3.5" />
@@ -166,7 +174,9 @@ export function CartDrawer() {
                           onClick={() =>
                             updateQuantity(item.variantId, item.quantity + 1)
                           }
-                          aria-label={isAr ? "زيادة الكمية" : "Increase quantity"}
+                          aria-label={
+                            isAr ? "زيادة الكمية" : "Increase quantity"
+                          }
                           className="flex h-7 w-7 cursor-pointer items-center justify-center text-muted-foreground transition hover:text-foreground disabled:opacity-40"
                         >
                           <Plus className="h-3.5 w-3.5" />
@@ -190,15 +200,27 @@ export function CartDrawer() {
             {/* Footer: Coupon Form + Totals + Checkout CTA */}
             <div className="space-y-4 border-t border-border bg-background/70 px-6 py-5">
               {coupon ? (
-                <div className="flex items-center justify-between rounded-xl border border-gold/40 bg-accent/60 px-3.5 py-2.5 text-xs">
-                  <div className="flex items-center gap-2 font-medium text-accent-foreground">
-                    <Tag className="h-3.5 w-3.5" />
+                <div
+                  className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-xs ${
+                    couponBelowMinOrder
+                      ? "border-amber-300 bg-amber-50 text-amber-900"
+                      : "border-gold/40 bg-accent/60 text-accent-foreground"
+                  }`}
+                >
+                  <div className="flex flex-wrap items-center gap-2 font-medium">
+                    <Tag className="h-3.5 w-3.5 shrink-0" />
                     <span className="font-mono font-semibold">
                       {coupon.code}
                     </span>
-                    <span>
-                      (-{formatPrice(discountCents, locale)})
-                    </span>
+                    {couponBelowMinOrder ? (
+                      <span>
+                        {isAr
+                          ? `(الحد الأدنى ${formatPrice(coupon.minOrderCents ?? 0, locale)})`
+                          : `(Min. order ${formatPrice(coupon.minOrderCents ?? 0, locale)})`}
+                      </span>
+                    ) : (
+                      <span>(-{formatPrice(discountCents, locale)})</span>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -214,7 +236,11 @@ export function CartDrawer() {
                   <Input
                     name="couponCode"
                     dir="ltr"
-                    placeholder={isAr ? "كود الخصم (مثال: ATHAR10)" : "Coupon code (e.g. ATHAR10)"}
+                    placeholder={
+                      isAr
+                        ? "كود الخصم (مثال: ATHAR10)"
+                        : "Coupon code (e.g. ATHAR10)"
+                    }
                     className="h-9 bg-white text-xs uppercase"
                   />
                   <Button

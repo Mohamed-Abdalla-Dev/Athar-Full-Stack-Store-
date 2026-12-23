@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath, updateTag } from "next/cache";
-import { eq } from "drizzle-orm";
+import { and, eq, gte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -23,8 +23,14 @@ export interface ActionResult<T = undefined> {
   data?: T;
 }
 
+class BusinessRuleError extends Error {
+  constructor(message: string) {
+    super(message);
+  }
+}
+
 function handleActionError(error: unknown): ActionResult<never> {
-  if (error instanceof AuthError) {
+  if (error instanceof AuthError || error instanceof BusinessRuleError) {
     return { ok: false, error: error.message };
   }
   if (error instanceof z.ZodError) {
@@ -134,7 +140,7 @@ export async function deleteCategoryAction(
 }
 
 // ============================================================================
-// 2. Products + Variants + Cloudinary Images CRUD (Transactional!)
+// 2. Products + Variants + Vercel Blob Images CRUD (Transactional!)
 // ============================================================================
 
 const variantInputSchema = z.object({
@@ -241,6 +247,10 @@ export async function upsertProductAction(
           })
           .where(eq(products.id, data.id))
           .returning({ id: products.id });
+
+        if (!updated) {
+          throw new BusinessRuleError("Product not found");
+        }
 
         productId = updated.id;
 
@@ -519,6 +529,8 @@ const updateOrderStatusSchema = z.object({
   ]),
 });
 
+const TERMINAL_ORDER_STATUSES = new Set(["cancelled", "refunded"]);
+
 export async function updateOrderStatusAction(
   input: z.input<typeof updateOrderStatusSchema>,
 ): Promise<ActionResult> {
@@ -526,35 +538,116 @@ export async function updateOrderStatusAction(
     await requireAdmin();
     const { orderId, status } = updateOrderStatusSchema.parse(input);
 
-    const existing = await db
-      .select({
-        id: orders.id,
-        paymentMethod: orders.paymentMethod,
-        paymentStatus: orders.paymentStatus,
-      })
-      .from(orders)
-      .where(eq(orders.id, orderId))
-      .limit(1);
+    const outcome = await db.transaction(async (tx) => {
+      const existing = await tx.query.orders.findFirst({
+        where: eq(orders.id, orderId),
+        with: {
+          items: true,
+        },
+      });
 
-    if (!existing[0]) {
-      return { ok: false, error: "Order not found" };
+      if (!existing) {
+        throw new BusinessRuleError("Order not found");
+      }
+
+      const wasTerminal = TERMINAL_ORDER_STATUSES.has(existing.status);
+      const willBeTerminal = TERMINAL_ORDER_STATUSES.has(status);
+      let stockChanged = false;
+      let couponChanged = false;
+
+      if (!wasTerminal && willBeTerminal) {
+        // Active -> Cancelled/Refunded: restore inventory & release coupon usage
+        for (const item of existing.items) {
+          if (item.variantId !== null) {
+            await tx
+              .update(productVariants)
+              .set({
+                stock: sql`${productVariants.stock} + ${item.quantity}`,
+              })
+              .where(eq(productVariants.id, item.variantId));
+            stockChanged = true;
+          }
+        }
+
+        if (existing.couponId !== null) {
+          await tx
+            .update(coupons)
+            .set({
+              usedCount: sql`GREATEST(0, ${coupons.usedCount} - 1)`,
+            })
+            .where(eq(coupons.id, existing.couponId));
+          couponChanged = true;
+        }
+      } else if (wasTerminal && !willBeTerminal) {
+        // Cancelled/Refunded -> Re-activated: re-deduct inventory atomically
+        for (const item of existing.items) {
+          if (item.variantId !== null) {
+            const deducted = await tx
+              .update(productVariants)
+              .set({
+                stock: sql`${productVariants.stock} - ${item.quantity}`,
+              })
+              .where(
+                and(
+                  eq(productVariants.id, item.variantId),
+                  gte(productVariants.stock, item.quantity),
+                ),
+              )
+              .returning({ id: productVariants.id });
+
+            if (deducted.length === 0) {
+              throw new BusinessRuleError(
+                `Insufficient stock to reactivate order (${item.productNameEn} — ${item.variantLabelEn})`,
+              );
+            }
+            stockChanged = true;
+          }
+        }
+
+        if (existing.couponId !== null) {
+          await tx
+            .update(coupons)
+            .set({
+              usedCount: sql`${coupons.usedCount} + 1`,
+            })
+            .where(eq(coupons.id, existing.couponId));
+          couponChanged = true;
+        }
+      }
+
+      // Business rule: When a Cash-on-Delivery order is marked Delivered, mark it Paid automatically!
+      const nextPaymentStatus =
+        existing.paymentMethod === "cod" && status === "delivered"
+          ? "paid"
+          : status === "refunded"
+            ? "refunded"
+            : existing.paymentStatus;
+
+      await tx
+        .update(orders)
+        .set({
+          status,
+          paymentStatus: nextPaymentStatus,
+        })
+        .where(eq(orders.id, orderId));
+
+      return { stockChanged, couponChanged };
+    });
+
+    if (outcome.stockChanged) {
+      updateTag(CACHE_TAGS.products);
+      revalidatePath("/ar");
+      revalidatePath("/en");
+      revalidatePath("/ar/shop");
+      revalidatePath("/en/shop");
+      revalidatePath("/ar/admin/products");
+      revalidatePath("/en/admin/products");
     }
 
-    // Business rule: When a Cash-on-Delivery order is marked Delivered, mark it Paid automatically!
-    const nextPaymentStatus =
-      existing[0].paymentMethod === "cod" && status === "delivered"
-        ? "paid"
-        : status === "refunded"
-          ? "refunded"
-          : existing[0].paymentStatus;
-
-    await db
-      .update(orders)
-      .set({
-        status,
-        paymentStatus: nextPaymentStatus,
-      })
-      .where(eq(orders.id, orderId));
+    if (outcome.couponChanged) {
+      revalidatePath("/ar/admin/coupons");
+      revalidatePath("/en/admin/coupons");
+    }
 
     revalidatePath("/ar/admin");
     revalidatePath("/en/admin");
@@ -573,11 +666,35 @@ export async function confirmBankPaymentAction(
   try {
     await requireAdmin();
 
+    const [existing] = await db
+      .select({
+        id: orders.id,
+        status: orders.status,
+      })
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .limit(1);
+
+    if (!existing) {
+      return { ok: false, error: "Order not found" };
+    }
+
+    if (TERMINAL_ORDER_STATUSES.has(existing.status)) {
+      return {
+        ok: false,
+        error: "Cannot confirm payment for a cancelled or refunded order",
+      };
+    }
+
+    // Only advance pending -> confirmed; never downgrade processing/shipped/delivered orders!
+    const nextStatus =
+      existing.status === "pending" ? "confirmed" : existing.status;
+
     await db
       .update(orders)
       .set({
         paymentStatus: "paid",
-        status: "confirmed",
+        status: nextStatus,
       })
       .where(eq(orders.id, orderId));
 

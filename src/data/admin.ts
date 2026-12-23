@@ -1,4 +1,4 @@
-import { asc, desc, eq, lte, ne } from "drizzle-orm";
+import { and, asc, desc, eq, lte, ne } from "drizzle-orm";
 import { db } from "@/db";
 import {
   categories,
@@ -19,30 +19,38 @@ const LOW_STOCK_THRESHOLD = 5;
 export async function getAdminOverviewStats() {
   await requireAdmin();
 
-  const [allOrders, lowStockVariants, productRows] = await Promise.all([
+  const [allOrders, rawLowStockVariants, productRows] = await Promise.all([
     db.query.orders.findMany({
       orderBy: [desc(orders.createdAt)],
       with: { items: true },
     }),
     db.query.productVariants.findMany({
-      where: lte(productVariants.stock, LOW_STOCK_THRESHOLD),
+      where: and(
+        eq(productVariants.isActive, true),
+        lte(productVariants.stock, LOW_STOCK_THRESHOLD),
+      ),
       orderBy: [asc(productVariants.stock)],
-      limit: 6,
       with: {
         product: {
           with: {
             images: {
-              orderBy: [desc(productImages.isPrimary), asc(productImages.sortOrder)],
+              orderBy: [
+                desc(productImages.isPrimary),
+                asc(productImages.sortOrder),
+              ],
               limit: 1,
             },
           },
         },
       },
     }),
-    db
-      .select({ id: products.id, isActive: products.isActive })
-      .from(products),
+    db.select({ id: products.id, isActive: products.isActive }).from(products),
   ]);
+
+  // Only alert on active variants belonging to active products; keep exact total count before slicing!
+  const activeLowStockVariants = rawLowStockVariants.filter(
+    (variant) => variant.product?.isActive,
+  );
 
   const validOrders = allOrders.filter(
     (o) => o.status !== "cancelled" && o.status !== "refunded",
@@ -61,15 +69,18 @@ export async function getAdminOverviewStats() {
       o.status === "shipped",
   ).length;
 
-  // Group last 6 months revenue for Recharts area chart
+  // Group last 6 months revenue in exact cents first, then convert to whole dollars
   const now = new Date();
-  const monthlyMap = new Map<string, { month: string; revenue: number; orders: number }>();
+  const monthlyMap = new Map<
+    string,
+    { month: string; revenueCents: number; orders: number }
+  >();
 
   for (let i = 5; i >= 0; i--) {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     const label = d.toLocaleDateString("en-US", { month: "short" });
-    monthlyMap.set(key, { month: label, revenue: 0, orders: 0 });
+    monthlyMap.set(key, { month: label, revenueCents: 0, orders: 0 });
   }
 
   for (const order of validOrders) {
@@ -77,7 +88,7 @@ export async function getAdminOverviewStats() {
     const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
     const bucket = monthlyMap.get(key);
     if (bucket) {
-      bucket.revenue += Math.round(order.totalCents / 100);
+      bucket.revenueCents += order.totalCents;
       bucket.orders += 1;
     }
   }
@@ -87,10 +98,14 @@ export async function getAdminOverviewStats() {
     totalOrdersCount: allOrders.length,
     activeOrdersCount,
     activeProductsCount: productRows.filter((p) => p.isActive).length,
-    lowStockCount: lowStockVariants.length,
-    lowStockVariants,
+    lowStockCount: activeLowStockVariants.length,
+    lowStockVariants: activeLowStockVariants.slice(0, 6),
     recentOrders: allOrders.slice(0, 8),
-    monthlyRevenue: Array.from(monthlyMap.values()),
+    monthlyRevenue: Array.from(monthlyMap.values()).map((bucket) => ({
+      month: bucket.month,
+      revenue: Math.round(bucket.revenueCents / 100),
+      orders: bucket.orders,
+    })),
   };
 }
 

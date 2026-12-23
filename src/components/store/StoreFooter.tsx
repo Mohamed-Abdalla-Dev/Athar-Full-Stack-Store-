@@ -61,7 +61,9 @@ export function StoreFooter({ locale }: { locale: AppLocale }) {
               {isAr ? "الدفع والإدارة" : "Payments & Console"}
             </h3>
             <ul className="mt-4 space-y-2.5 text-sm text-muted-foreground">
-              <li>{isAr ? "الدفع عند الاستلام (COD)" : "Cash on Delivery (COD)"}</li>
+              <li>
+                {isAr ? "الدفع عند الاستلام (COD)" : "Cash on Delivery (COD)"}
+              </li>
               <li>
                 {isAr
                   ? "تحويل بنكي / محفظة مع إيصال"

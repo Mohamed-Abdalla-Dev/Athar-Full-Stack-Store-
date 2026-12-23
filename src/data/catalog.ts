@@ -44,10 +44,9 @@ export async function getFeaturedProducts() {
   cacheLife("hours");
   cacheTag(CACHE_TAGS.products);
 
-  return db.query.products.findMany({
+  const rows = await db.query.products.findMany({
     where: and(eq(products.isActive, true), eq(products.isFeatured, true)),
     orderBy: [desc(products.createdAt)],
-    limit: 8,
     with: {
       category: true,
       images: {
@@ -59,6 +58,9 @@ export async function getFeaturedProducts() {
       },
     },
   });
+
+  // Never show a featured card that has zero active variants
+  return rows.filter((p) => p.variants.length > 0).slice(0, 8);
 }
 
 /**
@@ -182,10 +184,15 @@ export async function getProductBySlug(slug: string) {
       },
       variants: {
         where: eq(productVariants.isActive, true),
-        orderBy: [desc(productVariants.isDefault), asc(productVariants.priceCents)],
+        orderBy: [
+          desc(productVariants.isDefault),
+          asc(productVariants.priceCents),
+        ],
       },
     },
   });
 }
 
-export type CatalogProduct = Awaited<ReturnType<typeof getFeaturedProducts>>[number];
+export type CatalogProduct = Awaited<
+  ReturnType<typeof getFeaturedProducts>
+>[number];

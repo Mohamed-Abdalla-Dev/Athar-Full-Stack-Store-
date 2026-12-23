@@ -37,7 +37,14 @@ const initialState: PlaceOrderState = {};
 export function CheckoutClient() {
   const locale = useLocale() as AppLocale;
   const isAr = locale === "ar";
-  const { items, coupon, subtotalCents, discountCents, clearCart } = useCart();
+  const {
+    items,
+    coupon,
+    couponBelowMinOrder,
+    subtotalCents,
+    discountCents,
+    clearCart,
+  } = useCart();
 
   const [city, setCity] = useState(SHIPPING_CITIES[0].value);
   const [paymentMethod, setPaymentMethod] = useState<"cod" | "bank_transfer">(
@@ -77,7 +84,9 @@ export function CheckoutClient() {
 
     if (file.size > 3 * 1024 * 1024) {
       toast.error(
-        isAr ? "حجم صورة الإيصال يجب ألا يتجاوز 3MB" : "Receipt must be under 3MB",
+        isAr
+          ? "حجم صورة الإيصال يجب ألا يتجاوز 3MB"
+          : "Receipt must be under 3MB",
       );
       e.target.value = "";
       return;
@@ -305,10 +314,17 @@ export function CheckoutClient() {
           type="hidden"
           name="itemsJson"
           value={JSON.stringify(
-            items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+            items.map((i) => ({
+              variantId: i.variantId,
+              quantity: i.quantity,
+            })),
           )}
         />
-        <input type="hidden" name="couponCode" value={coupon?.code ?? ""} />
+        <input
+          type="hidden"
+          name="couponCode"
+          value={!couponBelowMinOrder && coupon ? coupon.code : ""}
+        />
         <input type="hidden" name="paymentMethod" value={paymentMethod} />
         <input type="hidden" name="paymentReceiptUrl" value={receiptUrl} />
         <input type="hidden" name="paymentReceiptKey" value={receiptKey} />
@@ -326,7 +342,9 @@ export function CheckoutClient() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <Label htmlFor="co-name">{isAr ? "الاسم الكامل" : "Full Name"}</Label>
+            <Label htmlFor="co-name">
+              {isAr ? "الاسم الكامل" : "Full Name"}
+            </Label>
             <Input
               id="co-name"
               name="customerName"
@@ -402,7 +420,9 @@ export function CheckoutClient() {
 
         <div className="space-y-1.5">
           <Label htmlFor="co-notes">
-            {isAr ? "ملاحظات إضافية (اختياري)" : "Order / Gift Notes (Optional)"}
+            {isAr
+              ? "ملاحظات إضافية (اختياري)"
+              : "Order / Gift Notes (Optional)"}
           </Label>
           <Input
             id="co-notes"
@@ -472,7 +492,9 @@ export function CheckoutClient() {
             <div className="space-y-4 rounded-2xl border border-gold/30 bg-accent/40 p-4">
               <div className="text-xs leading-relaxed text-foreground">
                 <p className="font-semibold">
-                  {isAr ? "بيانات الحساب للتحويل:" : "Transfer Account Details:"}
+                  {isAr
+                    ? "بيانات الحساب للتحويل:"
+                    : "Transfer Account Details:"}
                 </p>
                 <p className="mt-1 text-muted-foreground">
                   {isAr
@@ -507,7 +529,9 @@ export function CheckoutClient() {
                         {isAr ? "تم إرفاق إيصال التحويل" : "Receipt Attached"}
                       </p>
                       <p className="text-muted-foreground">
-                        {isAr ? "جاهز للمراجعة من التاجر" : "Ready for verification"}
+                        {isAr
+                          ? "جاهز للمراجعة من التاجر"
+                          : "Ready for verification"}
                       </p>
                     </div>
                   </div>
@@ -634,14 +658,20 @@ export function CheckoutClient() {
             <span>{formatPrice(subtotalCents, locale)}</span>
           </div>
 
-          {discountCents > 0 && (
+          {discountCents > 0 ? (
             <div className="flex justify-between text-emerald-700">
               <span>
                 {isAr ? "الخصم" : "Discount"} ({coupon?.code})
               </span>
               <span>-{formatPrice(discountCents, locale)}</span>
             </div>
-          )}
+          ) : coupon && couponBelowMinOrder ? (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-900">
+              {isAr
+                ? `الكوبون (${coupon.code}) يتطلب حداً أدنى ${formatPrice(coupon.minOrderCents ?? 0, locale)} لتفعيله`
+                : `Coupon (${coupon.code}) requires a minimum order of ${formatPrice(coupon.minOrderCents ?? 0, locale)}`}
+            </p>
+          ) : null}
 
           <div className="flex justify-between text-muted-foreground">
             <span>{isAr ? "التوصيل" : "Shipping"}</span>
